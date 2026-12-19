@@ -25,6 +25,7 @@ struct SettingsView: View {
             Image(systemName: "hand.raised")
           }
           .accessibilityElement(children: .ignore).accessibilityLabel("Privacy Center")
+          .accessibilityValue(session.offline ? "Offline Only is on" : "Cloud use allowed later")
         }
         Button {
           showModels = true

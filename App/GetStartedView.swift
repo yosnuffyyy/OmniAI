@@ -83,7 +83,7 @@ struct GetStartedView: View {
                   "Providers receive your input and may charge for requests.",
                 symbol: "cloud", local: false)
               Button("Explore providers and models") { providerGuide = true }
-                .frame(minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44)
             case .privacy:
               OfflineControl(offline: $offline)
               Divider()

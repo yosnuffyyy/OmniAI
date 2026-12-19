@@ -28,6 +28,8 @@ final class OnboardingTests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.staticTexts["OmniAI"].firstMatch.waitForExistence(timeout: 45))
     capture("Welcome AX", app)
+    app.swipeUp()
+    capture("Trust AX", app)
     app.terminate()
     app.launchArguments = []
     app.launch()
@@ -81,6 +83,15 @@ final class OnboardingTests: XCTestCase {
       app.staticTexts["Check the JSON syntax and the 32 KB size limit."].waitForExistence(
         timeout: 10))
     capture("JSON error", app)
+    let code = app.descendants(matching: .any)["draft"].firstMatch
+    tap(code)
+    code.typeText("[1,2]")
+    if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+    tap(app.buttons["Check and format"])
+    let preview = app.descendants(matching: .any)["jsonPreview"].firstMatch
+    XCTAssertTrue(preview.waitForExistence(timeout: 12))
+    app.swipeUp()
+    capture("JSON preview", app)
     tap(tabs.buttons["Library"])
     capture("Library", app)
     tap(tabs.buttons["Chat"])

@@ -26,6 +26,7 @@ struct DraftEditor: View {
           if kind == .json {
             codeHeader
           } else if !focused {
+            if kind == .chat { Spacer(minLength: 0) }
             introduction
             if text.isEmpty { starters }
           }
@@ -79,21 +80,26 @@ struct DraftEditor: View {
   }
 
   private var starters: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: 8) {
-        ForEach(kind.starters, id: \.self) { phrase in
-          Button {
-            guard text.isEmpty else { return }
-            text = phrase
-            focused = true
-          } label: {
-            Text(phrase.trimmingCharacters(in: .whitespaces) + "…")
-              .font(.subheadline.weight(.medium)).padding(.horizontal, 14)
-              .frame(minHeight: 44).background(Ink.selection, in: Capsule())
-          }.accessibilityHint("Insert this phrase into your draft")
-        }
-      }
-    }.scrollIndicators(.hidden)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) { phrases }.fixedSize(horizontal: true, vertical: false)
+      VStack(spacing: 8) { phrases }
+    }.frame(maxWidth: .infinity)
+  }
+
+  private var phrases: some View {
+    ForEach(kind.starters, id: \.self) { phrase in
+      Button {
+        guard text.isEmpty else { return }
+        text = phrase
+        focused = true
+      } label: {
+        Text(phrase.trimmingCharacters(in: .whitespaces) + "…")
+          .font(.subheadline.weight(.medium)).multilineTextAlignment(.center).padding(
+            .horizontal, 12
+          )
+          .frame(minHeight: 44).background(Ink.selection, in: Capsule())
+      }.accessibilityHint("Insert this phrase into your draft")
+    }
   }
 
   private var codeHeader: some View {
@@ -127,8 +133,7 @@ struct DraftEditor: View {
         layout {
           Label("Draft", systemImage: kind.symbol).font(.subheadline).foregroundStyle(Ink.detail)
           if !type.isAccessibilitySize { Spacer(minLength: 0) }
-          saveButton.buttonStyle(.borderedProminent).tint(Ink.accent).controlSize(.large)
-            .foregroundStyle(Ink.onAccent)
+          saveButton.buttonStyle(PrimaryAction(compact: true))
         }
       }
     }
@@ -178,8 +183,10 @@ struct DraftEditor: View {
       Text(error).foregroundStyle(Ink.danger).font(.callout)
     }
     if let formatted {
-      Label("Formatted preview", systemImage: "checkmark.circle")
-        .font(.headline).foregroundStyle(Ink.success)
+      Label("Formatted preview", systemImage: "checkmark.circle").accessibilityIdentifier(
+        "jsonPreview"
+      )
+      .font(.headline).foregroundStyle(Ink.success)
       Text("The original draft is unchanged. Parsing can normalize numbers and duplicate keys.")
         .font(.footnote).foregroundStyle(Ink.detail)
       ScrollView(.horizontal) {
@@ -187,6 +194,6 @@ struct DraftEditor: View {
           .fixedSize(horizontal: true, vertical: true).padding()
       }.panel()
     }
-    saveButton.buttonStyle(.bordered).controlSize(.large)
+    saveButton.buttonStyle(PrimaryAction(compact: true))
   }
 }

@@ -15,7 +15,6 @@ struct WelcomeView: View {
     .frame(maxWidth: 480).padding(.top, 8).padding(.bottom, 6)
   }
 
-  @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     VStack(spacing: 0) {
       GeometryReader { bounds in
@@ -30,7 +29,7 @@ struct WelcomeView: View {
               Text("Intelligence.\nOn your terms.")
                 .font(.largeTitle.bold()).fontDesign(.rounded)
                 .foregroundStyle(Ink.title).accessibilityAddTraits(.isHeader)
-              Text("Draft an idea, plan a video or check code. Start right on your iPhone.")
+              Text("Draft an idea, plan a video or check JSON. Start right on your iPhone.")
                 .font(.subheadline).foregroundStyle(Ink.detail).frame(maxWidth: 322)
             }
             .padding(.top, 24).entry(revealed, delay: 0.04, reduced: effects.reduced)
@@ -40,7 +39,7 @@ struct WelcomeView: View {
               .font(.subheadline.weight(.medium)).frame(minHeight: 44)
               .padding(.top, 4)
             Spacer(minLength: 16)
-            if type.isAccessibilitySize || height == .compact { actions }
+            if height == .compact { actions }
           }
           .multilineTextAlignment(.center)
           .frame(maxWidth: 480)
@@ -49,7 +48,7 @@ struct WelcomeView: View {
           .frame(minHeight: max(0, bounds.size.height))
         }
       }
-      if !type.isAccessibilitySize && height != .compact { actions.padding(.horizontal, Ink.edge) }
+      if height != .compact { actions.padding(.horizontal, Ink.edge) }
     }
     .background(Ink.canvas)
     .onAppear { revealed = true }
@@ -115,7 +114,7 @@ struct PrivacyDetails: View {
         }.listRowBackground(Ink.surface)
         Section("Encryption and E2EE") {
           Text(
-            "Only the saved Offline Only preference is encrypted in this iPhone’s Keychain. Appearance, motion and haptic preferences use ordinary app settings."
+            "This iPhone’s Keychain encrypts one setting, your Offline Only choice. Appearance, motion and haptic preferences use ordinary app settings."
           )
           Text(
             "Drafts are held in memory for this session. There’s no saved chat history, app lock or end-to-end encrypted messaging."

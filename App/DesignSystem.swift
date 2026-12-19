@@ -47,14 +47,15 @@ extension View {
 }
 
 struct PrimaryAction: ButtonStyle {
+  var compact = false
   var effects = Feedback()
   @Environment(\.isEnabled) private var enabled
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.headline)
+      .font(compact ? .subheadline.weight(.semibold) : .headline)
       .multilineTextAlignment(.center)
-      .padding(.horizontal, 18).padding(.vertical, 14)
-      .frame(maxWidth: .infinity, minHeight: 54)
+      .padding(.horizontal, compact ? 14 : 18).padding(.vertical, compact ? 10 : 14)
+      .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 44 : 54)
       .foregroundStyle(enabled ? Ink.onAccent : Ink.detail)
       .background(enabled ? Ink.accent : Ink.raised, in: RoundedRectangle(cornerRadius: 16))
       .contentShape(Rectangle())

@@ -13,10 +13,10 @@ The two hosted documentation and design connections, Context7 and Figma, still r
 | Data | Where it goes | Lifetime |
 |---|---|---|
 | Offline Only | One device-only generic password item, no synchronization | Read on launch. Access is restricted to an unlocked device. Keychain items can survive reinstall. |
-| Appearance | Standard preferences | Across launches. Contains only an appearance choice. |
-| Drafts, JSON and Library search | In-process SwiftUI state | Process lifetime. Up to 32 Library entries, each limited to 32 KiB. No history database, cloud upload or recovery. |
+| Appearance, reduced app motion and haptics | Standard preferences | Across launches. No draft data. |
+| Drafts, favorites, JSON and Library search | In-process SwiftUI state | Process lifetime. Up to 32 Library entries, each limited to 32 KiB. No history database, cloud upload or recovery. |
 | Model directory | Bundled provider names | Offline browsing only. No key entry or remote model discovery. |
-| GitHub link | Explicit external navigation in Settings when Offline Only is off | No prompts or app data included in the URL. |
+| Source and license links | Explicit external navigation in Settings when Offline Only is off | No prompts or app data included in the URL. |
 | Test evidence | GitHub Actions artifacts | Synthetic simulator data. Attachments expire after seven days. Never run this workflow with private inputs. |
 
 ## Remaining work

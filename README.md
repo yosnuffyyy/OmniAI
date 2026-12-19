@@ -9,7 +9,7 @@ OmniAI is an early development preview. Use the native workspace to draft questi
 Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator running iOS 17 or later. Select **Get Started**, choose a privacy mode and appearance, then save and open the workspace. No API key or OmniAI account is needed.
 
 1. Draft a question in **Chat** or a brief in one of the five **Create** studios.
-2. Select **Add to Library**. Search for the draft, open it or remove it with a swipe and confirmation.
+2. Select **Add to Library**. Search by text, filter by type, star a favorite or change the sort order. Swipe left and confirm to remove a draft.
 3. Check JSON in **OmniCode**. Use sample data. Review the formatted result before reuse because numeric values or duplicate keys may change during parsing.
 4. Open **Settings → Privacy Center** to review Offline Only. You can also clear the session from Settings.
 
@@ -35,12 +35,13 @@ This small journey exercises most of the foundations for Chat, Create and OmniCo
 | Library | Return to chats, media and projects without losing the current task | Local retention, deletion and explicit export boundary |
 | Settings | Providers, local models and Privacy Center | Lock, Offline Only, credentials, destinations and storage |
 
-Use native navigation and typography. Start with graphite surfaces and a restrained blue accent, with light and dark semantic equivalents. Use motion to show state changes, preserve reading position during streaming and provide reduced-motion alternatives. Never fill an unfinished destination with pretend content.
+Use native navigation and typography. Use the violet theme with adaptive graphite and off-white surfaces. Use motion to show state changes, preserve reading position during streaming and provide reduced-motion alternatives. Never fill an unfinished destination with pretend content.
 
 ## Design review
 
 - [Current features and data handling](docs/DEVELOPMENT_STATUS.md)
 - [Native design system](docs/DESIGN_SYSTEM.md) and [motion rules](docs/ANIMATION_GUIDELINES.md)
+- [Simulator review](docs/UI_REVIEW.md), [accessibility](docs/ACCESSIBILITY_REPORT.md), [performance](docs/PERFORMANCE_UI.md) and [privacy wording](docs/PRIVACY_COPY.md)
 - [Build order and first engineering task](ROADMAP.md)
 - [Architecture and message lifecycle](docs/ARCHITECTURE.md)
 - [Quality gates and acceptance scenarios](docs/TEST_PLAN.md)

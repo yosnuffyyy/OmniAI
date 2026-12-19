@@ -5,7 +5,7 @@ xcodebuild -version
 swift --version
 logs=$(mktemp -d)
 swift test 2>&1 | tee "$logs/core"
-grep -Eq 'Test run with (1[2-9]|[2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
+grep -Eq 'Test run with (1[3-9]|[2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
 args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi

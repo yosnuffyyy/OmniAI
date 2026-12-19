@@ -7,7 +7,7 @@ struct Studios<Destination: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        Text("Write a creative brief. Generation needs a compatible model and isn’t available yet.")
+        Text("Plan a project here. Generation isn’t available yet.")
           .foregroundStyle(Ink.detail).font(.subheadline)
         let layout =
           type >= .xxLarge
@@ -33,14 +33,15 @@ struct Studios<Destination: View>: View {
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(
                   Ink.detail)
               }
-              .padding(16).contentShape(Rectangle())
+              .padding(.horizontal, 16).padding(.vertical, 11).contentShape(Rectangle())
             }.accessibilityLabel(kind.rawValue).accessibilityHint(kind.brief)
             if kind != .music { Divider().padding(.leading, 72) }
           }
         }.panel()
       }
       .buttonStyle(.plain).multilineTextAlignment(.leading).foregroundStyle(Ink.title)
-      .frame(maxWidth: 600).padding(Ink.edge).frame(maxWidth: .infinity)
+      .frame(maxWidth: 600).padding(.horizontal, Ink.edge).padding(.vertical, 12).frame(
+        maxWidth: .infinity)
     }.background(Ink.canvas)
   }
 
@@ -119,12 +120,12 @@ extension DraftKind {
   }
   var starters: [String] {
     switch self {
-    case .chat: ["Help me plan ", "Explain how ", "Compare "]
-    case .image: ["Close-up of ", "Wide shot of ", "Portrait of "]
-    case .video: ["The camera follows ", "Open on ", "Slow pan across "]
-    case .speech: ["Welcome to ", "Imagine ", "Today’s story begins "]
-    case .effects: ["A distant ", "A sudden ", "A continuous "]
-    case .music: ["A slow piano ", "An upbeat ", "A cinematic "]
+    case .chat: ["Plan a ", "Explain ", "Compare "]
+    case .image: ["Close-up of ", "Wide shot of "]
+    case .video: ["Open on ", "Slow pan across "]
+    case .speech: ["Welcome to ", "Imagine "]
+    case .effects: ["A distant ", "A sudden "]
+    case .music: ["A slow piano ", "An upbeat "]
     case .json: []
     }
   }
