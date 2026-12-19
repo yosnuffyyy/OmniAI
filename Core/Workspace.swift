@@ -14,6 +14,7 @@ public struct Draft: Identifiable, Sendable {
   public let id = UUID()
   public let kind: DraftKind
   public let text: String
+  public fileprivate(set) var favorite = false
 }
 
 public struct DraftShelf: Sendable {
@@ -28,6 +29,22 @@ public struct DraftShelf: Sendable {
     else { return false }
     entries.insert(Draft(kind: kind, text: text), at: 0)
     return true
+  }
+
+  public mutating func toggleFavorite(id: UUID) {
+    guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+    entries[index].favorite.toggle()
+  }
+
+  public func matches(search: String, kind: DraftKind?, favoritesOnly: Bool, oldestFirst: Bool)
+    -> [Draft]
+  {
+    let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    let results = entries.filter { draft in
+      (kind == nil || kind == draft.kind) && (!favoritesOnly || draft.favorite)
+        && (query.isEmpty || draft.text.localizedCaseInsensitiveContains(query))
+    }
+    return oldestFirst ? Array(results.reversed()) : results
   }
 
   public mutating func remove(id: UUID) { entries.removeAll { $0.id == id } }

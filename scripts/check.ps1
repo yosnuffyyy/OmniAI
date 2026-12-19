@@ -14,7 +14,7 @@ try {
         }
         swift test -c $configuration @flags 2>&1 | Tee-Object -Variable transcript
         $summary = ($transcript | Out-String) -replace '\x1B\[[0-9;]*m',''
-        if ($LASTEXITCODE -ne 0 -or $summary -notmatch 'Test run with (\d+) tests? in .*passed' -or [int]$Matches[1] -lt 11) {
+        if ($LASTEXITCODE -ne 0 -or $summary -notmatch 'Test run with (\d+) tests? in .*passed' -or [int]$Matches[1] -lt 12) {
             throw "Missing or failed Swift tests in $configuration"
         }
     }

@@ -1,0 +1,38 @@
+{
+  "images": [
+    {
+      "size": "1024x1024",
+      "platform": "ios",
+      "idiom": "universal",
+      "filename": "Orbit.png"
+    },
+    {
+      "size": "1024x1024",
+      "platform": "ios",
+      "idiom": "universal",
+      "filename": "Orbitdark.png",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    },
+    {
+      "size": "1024x1024",
+      "platform": "ios",
+      "idiom": "universal",
+      "filename": "Orbittinted.png",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "tinted"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  }
+}

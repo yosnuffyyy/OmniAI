@@ -67,7 +67,7 @@ final class Session {
 
 struct RootView: View {
   @Bindable var session: Session
-  @Environment(\.accessibilityReduceMotion) private var reduced
+  var effects = Feedback()
 
   var body: some View {
     ZStack {
@@ -87,7 +87,7 @@ struct RootView: View {
       case .workspace: WorkspaceView(session: session)
       }
     }
-    .animation(reduced ? nil : .easeOut(duration: 0.24), value: session.stage)
+    .animation(effects.reduced ? nil : .easeOut(duration: 0.24), value: session.stage)
     .task { if session.stage == .loading { await session.restore() } }
     .alert("Couldn’t verify your setting", isPresented: $session.saveFailed) {
       Button("OK", role: .cancel) {}

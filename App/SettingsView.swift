@@ -6,21 +6,37 @@ struct SettingsView: View {
   @Binding var showModels: Bool
   let clear: () -> Void
   @State private var confirm = false
+  @State private var details = false
+  @AppStorage("haptics") private var haptics = true
+  @AppStorage("reduceEffects") private var reduceEffects = false
   var body: some View {
     Form {
       Section("Workspace") {
         NavigationLink {
           PrivacyCenter(session: session)
         } label: {
-          Label("Privacy Center", systemImage: "hand.raised")
+          Label {
+            VStack(alignment: .leading, spacing: 3) {
+              Text("Privacy Center")
+              Text(session.offline ? "Offline Only is on" : "Cloud use allowed later")
+                .font(.subheadline).foregroundStyle(Ink.detail)
+            }
+          } icon: {
+            Image(systemName: "hand.raised")
+          }
+          .accessibilityElement(children: .ignore).accessibilityLabel("Privacy Center")
         }
         Button {
           showModels = true
         } label: {
           Label("Models and providers", systemImage: "cpu")
         }
-      }
-      Section("Appearance") { AppearancePicker() }
+      }.listRowBackground(Ink.surface)
+      Section("Look and feel") {
+        AppearancePicker()
+        Toggle("Haptic feedback", isOn: $haptics)
+        Toggle("Reduce app motion", isOn: $reduceEffects)
+      }.listRowBackground(Ink.surface)
       Section {
         LabeledContent("Session drafts", value: String(count))
         Button("Clear drafts and editors", role: .destructive) { confirm = true }
@@ -31,17 +47,15 @@ struct SettingsView: View {
           }
       } footer: {
         Text("Drafts live in memory and disappear when the app process ends.")
-      }
+      }.listRowBackground(Ink.surface)
       Section("About") {
         LabeledContent("OmniAI", value: "Development preview")
-        LabeledContent("License", value: "MIT")
-        if !session.offline && !session.saveFailed,
-          let url = URL(string: "https://github.com/yosnuffyyy/OmniAI")
-        {
-          Link("Open source on GitHub", destination: url)
-        }
+        Button("Privacy & open source") { details = true }
+      }.listRowBackground(Ink.surface)
+    }.workspaceCanvas()
+      .sheet(isPresented: $details) {
+        PrivacyDetails(offline: session.offline || session.saveFailed)
       }
-    }
   }
 }
 
@@ -49,6 +63,8 @@ struct PrivacyCenter: View {
   let session: Session
   @State private var proposed: Bool
   @State private var verified = false
+  @State private var details = false
+  var effects = Feedback()
   init(session: Session) {
     self.session = session
     _proposed = State(initialValue: session.offline)
@@ -61,7 +77,7 @@ struct PrivacyCenter: View {
         Button("Save privacy setting") {
           Task { verified = await session.persist(proposed) }
         }.accessibilityIdentifier("savePrivacy")
-      }
+      }.listRowBackground(Ink.surface)
       Section("On this device") {
         if verified {
           Benefit(
@@ -71,8 +87,13 @@ struct PrivacyCenter: View {
         Label("No account or analytics", systemImage: "person.crop.circle")
         Label("No connected providers", systemImage: "network")
         Label("No stored API keys", systemImage: "key")
+        Button("Privacy & open source") { details = true }
+      }.listRowBackground(Ink.surface)
+    }.workspaceCanvas().disabled(session.saving)
+      .sheet(isPresented: $details) {
+        PrivacyDetails(offline: session.offline || proposed || session.saveFailed)
       }
-    }.disabled(session.saving)
+      .sensoryFeedback(.success, trigger: verified) { _, new in new && effects.haptics }
       .navigationTitle("Privacy Center").navigationBarTitleDisplayMode(.inline)
 
   }
@@ -93,14 +114,20 @@ struct ModelGuide: View {
           Text("Local").tag(true)
           Text("Cloud").tag(false)
         }.pickerStyle(.segmented)
+          .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         if local {
           Section("On this iPhone") {
-            Label("No models installed", systemImage: "iphone")
-            Text(
-              "Local AI needs no API key. Model installation is still in development. You can draft and format JSON now."
-            )
-            .foregroundStyle(Ink.detail)
-          }
+            VStack(alignment: .leading, spacing: 12) {
+              Glyph(symbol: "iphone")
+              Text("No models installed").font(.title3.bold())
+              Text(
+                "Local models run on your iPhone without an API key. Installation isn’t available yet."
+              ).foregroundStyle(Ink.detail)
+              Divider()
+              Label("Drafts and JSON tools work now", systemImage: "checkmark.circle.fill")
+                .font(.subheadline).foregroundStyle(Ink.success)
+            }.padding(.vertical, 10)
+          }.listRowBackground(Ink.surface)
         } else {
           Section {
             Text(
@@ -108,7 +135,7 @@ struct ModelGuide: View {
             )
             TextField("Filter providers", text: $search)
               .autocorrectionDisabled()
-          }
+          }.listRowBackground(Ink.surface)
           Section("Planned providers") {
             let matches = providers.filter {
               search.isEmpty || $0.localizedCaseInsensitiveContains(search)
@@ -127,13 +154,14 @@ struct ModelGuide: View {
                       )
                     }
                     Text("Connection and model verification are pending.")
-                  }
-                }.navigationTitle(provider)
+                  }.listRowBackground(Ink.surface)
+                }.workspaceCanvas().navigationTitle(provider)
               }
             }
-          }
+          }.listRowBackground(Ink.surface)
         }
       }
+      .workspaceCanvas()
       .navigationTitle("Models").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {

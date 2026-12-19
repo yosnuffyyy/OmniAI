@@ -22,10 +22,22 @@ final class OnboardingTests: XCTestCase {
   func testFirstLaunch() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
+    app.launchArguments = [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+    ]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["OmniAI"].firstMatch.waitForExistence(timeout: 45))
+    capture("Welcome AX", app)
+    app.terminate()
+    app.launchArguments = []
     app.launch()
     let start = app.buttons["Get Started"]
     XCTAssertTrue(start.waitForExistence(timeout: 45))
     capture("Welcome", app)
+    tap(app.buttons["Privacy & open source"])
+    XCTAssertTrue(app.buttons["closePrivacy"].waitForExistence(timeout: 10))
+    capture("Privacy details", app)
+    tap(app.buttons["closePrivacy"])
     start.tap()
     capture("Choose", app)
     tap(app.buttons["Explore providers and models"])
@@ -33,6 +45,7 @@ final class OnboardingTests: XCTestCase {
     tap(app.buttons["Cloud"])
     XCTAssertTrue(
       app.staticTexts["QwenCloud"].waitForExistence(timeout: 10) || app.buttons["QwenCloud"].exists)
+    capture("Cloud guide", app)
     tap(app.buttons["closeGuide"])
     tap(app.buttons["Allow cloud later"])
     tap(app.buttons["Continue"])
@@ -52,20 +65,29 @@ final class OnboardingTests: XCTestCase {
     capture("Chat", app)
     tap(tabs.buttons["Create"])
     capture("Create", app)
-    tap(app.buttons["Image"])
-    XCTAssertTrue(app.navigationBars["Image Studio"].waitForExistence(timeout: 10))
+    for studio in ["Image", "Video", "Speech", "Sound Effects", "Music"] {
+      let link = app.buttons[studio]
+      if !link.isHittable { app.swipeUp() }
+      tap(link)
+      let bar = app.navigationBars["\(studio) Studio"]
+      XCTAssertTrue(bar.waitForExistence(timeout: 10))
+      capture(studio, app)
+      tap(bar.buttons.firstMatch)
+    }
     tap(tabs.buttons["OmniCode"])
     capture("Code", app)
     tap(app.buttons["Check and format"])
     XCTAssertTrue(
       app.staticTexts["Check the JSON syntax and the 32 KB size limit."].waitForExistence(
         timeout: 10))
+    capture("JSON error", app)
     tap(tabs.buttons["Library"])
     capture("Library", app)
     tap(tabs.buttons["Chat"])
     let input = app.descendants(matching: .any)["draft"].firstMatch
     tap(input)
     input.typeText("Sample draft")
+    capture("Composer", app)
     if app.buttons["Done"].exists { app.buttons["Done"].tap() }
     let addDraft = app.buttons["Add to Library"]
     if !addDraft.isHittable { app.swipeUp() }
@@ -75,7 +97,9 @@ final class OnboardingTests: XCTestCase {
       app.descendants(matching: .any).containing(
         NSPredicate(format: "label CONTAINS %@", "Sample draft")
       ).firstMatch.waitForExistence(timeout: 10))
+    capture("Session drafts", app)
     tap(tabs.buttons["Settings"])
+    capture("Settings", app)
     tap(app.buttons["Privacy Center"])
     let offline = app.switches["offline"].firstMatch
     XCTAssertTrue(offline.waitForExistence(timeout: 10))

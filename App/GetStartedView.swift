@@ -13,7 +13,7 @@ struct GetStartedView: View {
     }
   }
   let session: Session
-  @Environment(\.accessibilityReduceMotion) private var reduced
+  var effects = Feedback()
   @State private var step = Step.welcome
   @State private var offline = true
   @State private var backwards = false
@@ -21,48 +21,57 @@ struct GetStartedView: View {
   @AccessibilityFocusState private var titleFocused: Bool
 
   var body: some View {
-    VStack(spacing: 0) {
-      if step != .welcome {
-        HStack {
-          if step != .ready {
-            Button {
-              move(to: step == .privacy ? .setup : .welcome, back: true)
-            } label: {
-              Image(systemName: "chevron.left").frame(width: 44, height: 44)
-            }.accessibilityLabel("Back").disabled(session.saving)
-          }
-          Spacer()
-          ForEach(Step.allCases, id: \.self) { current in
-            Capsule().fill(current == step ? Ink.accent : Color.secondary.opacity(0.28))
-              .frame(width: current == step ? 24 : 7, height: 7)
-          }
-          Spacer()
-          Color.clear.frame(width: step == .ready ? 0 : 44, height: 44)
-        }
-        .padding(.horizontal, 10)
+    Group {
+      if step == .welcome {
+        WelcomeView(begin: { move(to: .setup) }, explore: { providerGuide = true })
+      } else {
+        setup
       }
+    }
+    .sheet(isPresented: $providerGuide) { ModelGuide() }
+    .sensoryFeedback(.success, trigger: step == .ready) { _, ready in ready && effects.haptics }
+    .sensoryFeedback(.selection, trigger: offline) { _, _ in effects.haptics }
+  }
+
+  private var setup: some View {
+    VStack(spacing: 0) {
+      HStack {
+        if step != .ready {
+          Button {
+            move(to: step == .privacy ? .setup : .welcome, back: true)
+          } label: {
+            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+          }.accessibilityLabel("Back").disabled(session.saving)
+        }
+        Spacer()
+        ForEach(Step.allCases.dropFirst(), id: \.self) { current in
+          Capsule().fill(current == step ? Ink.accent : Ink.outline)
+            .frame(width: current == step ? 24 : 7, height: 7)
+        }.accessibilityHidden(true)
+        Spacer()
+        Color.clear.frame(width: step == .ready ? 0 : 44, height: 44)
+      }
+      .padding(.horizontal, 10)
+      .accessibilityElement(children: .contain)
       ScrollView {
         VStack(spacing: step == .setup ? 14 : 24) {
-          OrbitMark(size: step == .welcome ? 122 : step == .setup ? 56 : 80)
-            .padding(.top, step == .welcome ? 38 : 12)
+          if step == .ready {
+            Image(systemName: "checkmark.seal.fill").font(.system(size: 64))
+              .foregroundStyle(Ink.success).accessibilityHidden(true).padding(.top, 24)
+          } else {
+            Glyph(symbol: step == .setup ? "arrow.triangle.branch" : "hand.raised", size: 60)
+              .padding(.top, 12)
+          }
           VStack(spacing: 10) {
             Text(heading)
               .font(.largeTitle.bold()).fontDesign(.rounded)
-              .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+              .foregroundStyle(Ink.title).accessibilityAddTraits(.isHeader).accessibilityFocused(
+                $titleFocused)
             Text(subtitle).foregroundStyle(Ink.detail).font(.body)
           }.multilineTextAlignment(.center)
           VStack(alignment: .leading, spacing: step == .setup ? 12 : 21) {
             switch step {
-            case .welcome:
-              Benefit(
-                title: "Open source", detail: "Inspect and reuse the code under the MIT license.")
-              Benefit(title: "No account required", detail: "Start without an OmniAI login.")
-              Benefit(title: "No tracking", detail: "No ads or usage analytics.")
-              Label(
-                "Your privacy setting will be encrypted in Keychain when you save it.",
-                systemImage: "lock"
-              )
-              .font(.footnote).foregroundStyle(Ink.detail)
+            case .welcome: EmptyView()
             case .setup:
               route(
                 title: "Offline Only",
@@ -101,7 +110,7 @@ struct GetStartedView: View {
       }
       .id(step)
       .transition(
-        reduced
+        effects.reduced
           ? .identity
           : .asymmetric(
             insertion: .move(edge: backwards ? .leading : .trailing).combined(with: .opacity),
@@ -124,8 +133,6 @@ struct GetStartedView: View {
     .overlay {
       if session.saving { ProgressView("Saving").padding().background(Ink.surface, in: Capsule()) }
     }
-    .sheet(isPresented: $providerGuide) { ModelGuide() }
-    .sensoryFeedback(.success, trigger: step == .ready) { _, ready in ready }
   }
 
   private var heading: String {
@@ -148,13 +155,13 @@ struct GetStartedView: View {
 
   private func move(to next: Step, back: Bool = false) {
     backwards = back
-    withAnimation(reduced ? nil : .snappy(duration: 0.3)) { step = next }
+    withAnimation(effects.step) { step = next }
     titleFocused = true
   }
 
   private func route(title: String, description: String, symbol: String, local: Bool) -> some View {
     Button {
-      withAnimation(reduced ? nil : .easeOut(duration: 0.15)) { offline = local }
+      withAnimation(effects.selection) { offline = local }
     } label: {
       HStack(alignment: .top, spacing: 13) {
         Image(systemName: symbol).foregroundStyle(Ink.accent).accessibilityHidden(true)
@@ -166,10 +173,7 @@ struct GetStartedView: View {
           .foregroundStyle(offline == local ? Ink.accent : Ink.detail)
       }
       .multilineTextAlignment(.leading)
-      .padding(16).background(Ink.surface, in: RoundedRectangle(cornerRadius: Ink.corner))
-      .overlay(
-        RoundedRectangle(cornerRadius: Ink.corner).stroke(
-          offline == local ? Ink.accent : .clear, lineWidth: 2))
+      .padding(16).panel(selected: offline == local)
     }.buttonStyle(.plain).accessibilityLabel(title).accessibilityHint(description)
       .accessibilityAddTraits(offline == local ? .isSelected : [])
   }

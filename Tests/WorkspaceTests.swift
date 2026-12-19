@@ -1,5 +1,4 @@
 import OmniCore
-
 import Testing
 
 @Test func draftBoundsPreservePriorWork() {
@@ -34,4 +33,23 @@ import Testing
   }
   #expect(try JSONTool.format("true") == "true")
   #expect(try JSONTool.format(#"{"city":"São Paulo"}"#).contains("São Paulo"))
+}
+
+@Test func libraryFiltersUseStableIdentityAndKeepOrder() throws {
+  var shelf = DraftShelf()
+  for kind in [DraftKind.music, .chat, .music] {
+    let saved = shelf.add("A short theme", kind: kind)
+    #expect(saved)
+  }
+  let ids = shelf.entries.map(\.id)
+  shelf.toggleFavorite(id: ids[2])
+  let matches = shelf.matches(
+    search: " THEME ", kind: .music, favoritesOnly: true, oldestFirst: false)
+  #expect(matches.map(\.id) == [ids[2]])
+  let music = shelf.matches(search: "", kind: .music, favoritesOnly: false, oldestFirst: true)
+  #expect(music.map(\.id) == [ids[2], ids[0]])
+  #expect(shelf.entries.map(\.id) == ids)
+  shelf.remove(id: ids[2])
+  shelf.toggleFavorite(id: ids[2])
+  #expect(shelf.matches(search: "", kind: nil, favoritesOnly: true, oldestFirst: false).isEmpty)
 }
