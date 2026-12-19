@@ -2,7 +2,9 @@ import SwiftUI
 
 struct WorkspaceView: View {
   let session: Session
-  @State private var shelf = DraftShelf()
+  private var shelf: Binding<DraftShelf> {
+    Binding(get: { session.vault.shelf }, set: { next in session.vault.change { $0 = next } })
+  }
   @State private var drafts: [DraftKind: String] = [:]
   @State private var selected = 0
   @State private var guide = false
@@ -13,7 +15,7 @@ struct WorkspaceView: View {
   var body: some View {
     TabView(selection: $selected) {
       NavigationStack {
-        DraftEditor(kind: .chat, text: draft(.chat), shelf: $shelf)
+        DraftEditor(kind: .chat, text: draft(.chat))
           .navigationTitle("Chat").navigationBarTitleDisplayMode(.inline)
           .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -27,22 +29,24 @@ struct WorkspaceView: View {
       }.tabItem { Label("Chat", systemImage: "bubble.left") }.tag(0)
       NavigationStack {
         Studios { kind in
-          DraftEditor(kind: kind, text: draft(kind), shelf: $shelf)
+          DraftEditor(kind: kind, text: draft(kind))
             .navigationTitle(kind.rawValue + " Studio").navigationBarTitleDisplayMode(.inline)
         }.navigationTitle("Create")
       }.tabItem { Label("Create", systemImage: "wand.and.stars") }.tag(1)
       NavigationStack {
-        DraftEditor(kind: .json, text: draft(.json), shelf: $shelf).navigationTitle("OmniCode")
+        DraftEditor(kind: .json, text: draft(.json)).navigationTitle("OmniCode")
           .navigationBarTitleDisplayMode(.inline)
       }.tabItem { Label("OmniCode", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(2)
       NavigationStack {
-        DraftLibrary(shelf: $shelf).navigationTitle("Library")
+        DraftLibrary(shelf: shelf).navigationTitle("Library")
       }.id(libraryID).tabItem { Label("Library", systemImage: "books.vertical") }.tag(3)
       NavigationStack {
-        SettingsView(session: session, count: shelf.entries.count, showModels: $guide) {
-          libraryID = UUID()
-          drafts = [:]
-          shelf = DraftShelf()
+        SettingsView(session: session, count: session.vault.shelf.entries.count, showModels: $guide)
+        {
+          session.vault.change({ $0 = DraftShelf() }) {
+            libraryID = UUID()
+            drafts = [:]
+          }
         }.navigationTitle("Settings")
       }.tabItem { Label("Settings", systemImage: "gearshape") }.tag(4)
     }

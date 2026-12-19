@@ -114,10 +114,10 @@ struct PrivacyDetails: View {
         }.listRowBackground(Ink.surface)
         Section("Encryption and E2EE") {
           Text(
-            "This iPhone’s Keychain encrypts one setting, your Offline Only choice. Appearance, motion and haptic preferences use ordinary app settings."
+            "Keychain protects your Offline Only choice and, if enabled, the Library encryption key. Appearance, motion and haptic preferences use ordinary app settings."
           )
           Text(
-            "Drafts are held in memory for this session. There’s no saved chat history, app lock or end-to-end encrypted messaging."
+            "Library drafts are temporary by default. Enable encrypted storage in Settings to keep them on this iPhone. There is no end-to-end messaging."
           )
           Text(
             "This build has no connected models. A future cloud provider would receive the content needed to answer and may retain it."

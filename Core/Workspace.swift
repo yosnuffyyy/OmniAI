@@ -1,6 +1,6 @@
 import Foundation
 
-public enum DraftKind: String, CaseIterable, Sendable {
+public enum DraftKind: String, CaseIterable, Codable, Sendable {
   case chat = "Chat"
   case image = "Image"
   case video = "Video"
@@ -10,8 +10,8 @@ public enum DraftKind: String, CaseIterable, Sendable {
   case json = "JSON"
 }
 
-public struct Draft: Identifiable, Sendable {
-  public let id = UUID()
+public struct Draft: Identifiable, Codable, Sendable {
+  public let id: UUID
   public let kind: DraftKind
   public let text: String
   public fileprivate(set) var favorite = false
@@ -23,11 +23,34 @@ public struct DraftShelf: Sendable {
   public private(set) var entries: [Draft] = []
   public init() {}
 
+  private struct Snapshot: Codable {
+    let version: Int
+    let entries: [Draft]
+  }
+
+  enum StorageError: Error { case invalid }
+
+  func snapshot() throws -> Data {
+    try JSONEncoder().encode(Snapshot(version: 1, entries: entries))
+  }
+
+  init(snapshot: Data) throws {
+    let record = try JSONDecoder().decode(Snapshot.self, from: snapshot)
+    guard record.version == 1, record.entries.count <= Self.capacity,
+      Set(record.entries.map(\.id)).count == record.entries.count,
+      record.entries.allSatisfy({
+        $0.text.utf8.count <= Self.byteLimit
+          && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      })
+    else { throw StorageError.invalid }
+    entries = record.entries
+  }
+
   public mutating func add(_ text: String, kind: DraftKind) -> Bool {
     guard entries.count < Self.capacity, text.utf8.count <= Self.byteLimit,
       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { return false }
-    entries.insert(Draft(kind: kind, text: text), at: 0)
+    entries.insert(Draft(id: UUID(), kind: kind, text: text), at: 0)
     return true
   }
 

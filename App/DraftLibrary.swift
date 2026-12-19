@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DraftLibrary: View {
   @Binding var shelf: DraftShelf
+  @Environment(LibraryVault.self) private var vault
   @State private var search = ""
   @State private var kind: DraftKind?
   @State private var favorites = false
@@ -46,9 +47,12 @@ struct DraftLibrary: View {
             }
           }
         } header: {
-          Text(favorites ? "Favorites" : kind?.rawValue ?? "This session")
+          Text(
+            favorites
+              ? "Favorites"
+              : kind?.rawValue ?? (vault.enabled ? "Encrypted Library" : "This session"))
         } footer: {
-          Text("Available until this session ends.")
+          Text(vault.enabled ? "Encrypted on this iPhone." : "Available until this session ends.")
         }.listRowBackground(Ink.surface)
       }
     }

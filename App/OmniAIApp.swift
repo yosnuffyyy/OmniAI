@@ -9,6 +9,12 @@ struct OmniAIApp: App {
   var body: some Scene {
     WindowGroup {
       RootView(session: session)
+        .environment(session.vault)
+        .onChange(of: phase) { _, next in if next == .background { session.vault.lock() } }
+        .onReceive(
+          NotificationCenter.default.publisher(
+            for: UIApplication.protectedDataWillBecomeUnavailableNotification)
+        ) { _ in session.vault.lock() }
         .preferredColorScheme(appearance.scheme)
         .tint(Ink.accent)
         .overlay {
@@ -26,6 +32,7 @@ struct OmniAIApp: App {
 @MainActor @Observable
 final class Session {
   enum Stage { case loading, onboarding, workspace, failed }
+  let vault = LibraryVault()
   private let preference = PrivacyPreference()
   private let gate = RequestGate()
   private(set) var stage = Stage.loading
@@ -36,6 +43,7 @@ final class Session {
   func restore() async {
     stage = .loading
     do {
+      try await vault.restore()
       let saved = try await preference.read()
       offline = saved ?? true
       await gate.update(locked: true, offlineOnly: offline)
@@ -84,8 +92,26 @@ struct RootView: View {
           Button("Retry") { Task { await session.restore() } }
         }
       case .onboarding: GetStartedView(session: session)
-      case .workspace: WorkspaceView(session: session)
+      case .workspace:
+        if session.vault.locked {
+          LockedView()
+        } else {
+          WorkspaceView(session: session).id(session.vault.epoch)
+        }
       }
+    }
+    .disabled(session.vault.busy)
+    .overlay {
+      if session.vault.busy { ProgressView().padding().background(Ink.surface, in: Capsule()) }
+    }
+    .alert(
+      "Library",
+      isPresented: Binding(
+        get: { session.vault.message != nil }, set: { if !$0 { session.vault.message = nil } })
+    ) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(session.vault.message ?? "")
     }
     .animation(effects.reduced ? nil : .easeOut(duration: 0.24), value: session.stage)
     .task { if session.stage == .loading { await session.restore() } }

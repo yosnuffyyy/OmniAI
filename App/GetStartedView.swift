@@ -90,7 +90,7 @@ struct GetStartedView: View {
               Text("Appearance").font(.headline)
               AppearancePicker()
               Text(
-                "Drafts live in memory until you clear them or the app closes. No chat history is saved."
+                "Drafts are temporary by default. You can turn on encrypted storage and app lock in Settings."
               )
               .font(.subheadline).foregroundStyle(Ink.detail)
             case .ready:

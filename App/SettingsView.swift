@@ -33,13 +33,14 @@ struct SettingsView: View {
           Label("Models and providers", systemImage: "cpu")
         }
       }.listRowBackground(Ink.surface)
+      VaultSettings()
       Section("Look and feel") {
         AppearancePicker()
         Toggle("Haptic feedback", isOn: $haptics)
         Toggle("Reduce app motion", isOn: $reduceEffects)
       }.listRowBackground(Ink.surface)
       Section {
-        LabeledContent("Session drafts", value: String(count))
+        LabeledContent("Library drafts", value: String(count))
         Button("Clear drafts and editors", role: .destructive) { confirm = true }
           .confirmationDialog(
             "Clear all drafts and editor text?", isPresented: $confirm, titleVisibility: .visible
@@ -47,7 +48,9 @@ struct SettingsView: View {
             Button("Clear everything", role: .destructive, action: clear)
           }
       } footer: {
-        Text("Drafts live in memory and disappear when the app process ends.")
+        Text(
+          "Clearing removes all Library items and editor text. It leaves the lock setting unchanged."
+        )
       }.listRowBackground(Ink.surface)
       Section("About") {
         LabeledContent("OmniAI", value: "Development preview")

@@ -111,6 +111,16 @@ final class OnboardingTests: XCTestCase {
     capture("Session drafts", app)
     tap(tabs.buttons["Settings"])
     capture("Settings", app)
+    tap(app.buttons["enableVault"])
+    XCTAssertTrue(app.buttons["Encrypt Library"].waitForExistence(timeout: 10))
+    capture("Encryption consent", app)
+    tap(app.buttons["Cancel"])
+    tap(tabs.buttons["Library"])
+    XCTAssertTrue(
+      app.descendants(matching: .any).containing(
+        NSPredicate(format: "label CONTAINS %@", "Sample draft")
+      ).firstMatch.waitForExistence(timeout: 10))
+    tap(tabs.buttons["Settings"])
     tap(app.buttons["Privacy Center"])
     let offline = app.switches["offline"].firstMatch
     XCTAssertTrue(offline.waitForExistence(timeout: 10))
@@ -129,6 +139,8 @@ final class OnboardingTests: XCTestCase {
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
     ]
     app.launch()
+    tap(tabs.buttons["Library"])
+    XCTAssertTrue(app.staticTexts["No drafts yet"].firstMatch.waitForExistence(timeout: 10))
     tap(tabs.buttons["Settings"])
     tap(app.buttons["Privacy Center"])
     XCTAssertTrue(offline.waitForExistence(timeout: 10))

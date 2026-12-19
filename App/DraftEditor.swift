@@ -3,7 +3,8 @@ import SwiftUI
 struct DraftEditor: View {
   let kind: DraftKind
   @Binding var text: String
-  @Binding var shelf: DraftShelf
+  @Environment(LibraryVault.self) private var vault
+  private var shelf: DraftShelf { vault.shelf }
   @State private var savedID: UUID?
   @State private var error: String?
   @State private var formatted: String?
@@ -143,10 +144,13 @@ struct DraftEditor: View {
 
   private var saveButton: some View {
     Button("Add to Library") {
-      if shelf.add(text, kind: kind) {
-        focused = false
-        text = ""
-        savedID = shelf.entries.first?.id
+      var updated = shelf
+      if updated.add(text, kind: kind) {
+        vault.change({ $0 = updated }) {
+          focused = false
+          text = ""
+          savedID = shelf.entries.first?.id
+        }
       }
     }
     .disabled(
@@ -161,9 +165,13 @@ struct DraftEditor: View {
       Label("Added to Library", systemImage: "checkmark.circle.fill")
         .font(.callout.bold()).foregroundStyle(Ink.success)
     }
-    Text("Drafts stay in memory for this session only.")
-      .font(.footnote).foregroundStyle(Ink.detail)
-      .frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
+    Text(
+      vault.enabled
+        ? "Only Library drafts are encrypted and saved. Locking clears the editor."
+        : "Drafts stay in memory for this session only."
+    )
+    .font(.footnote).foregroundStyle(Ink.detail)
+    .frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
   }
 
   private func checkJSON() {
