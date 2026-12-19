@@ -7,9 +7,9 @@ The [upstream inventory](../tools/upstreams.json) resolves 44 project URLs from 
 | Category | Phase 0 disposition |
 |---|---|
 | UI, animation, syntax, Git, terminal and snapshot libraries | REFERENCE_ONLY. No binary dependencies before a real feature and comparison with system APIs. |
-| CryptoKit, Keychain, JavaScriptCore, SwiftUI | DEFERRED_PLATFORM_REQUIREMENT for Apple integrations. SQLCipher and wrapper libraries await storage review. |
+| SwiftUI, Foundation and Security | System frameworks for native layout, JSON and one Keychain preference. No vendored copies. CryptoKit, JavaScriptCore, SQLCipher and wrapper decisions remain open. |
 | MASVS and MASTG | REFERENCE_ONLY for the threat model. Control-by-control review remains open. |
-| MobSF, SwiftLint, Periphery, XcodeBuildMCP | No verified local iOS target or Apple toolchain. Revisit with the Mac build. No Docker host detected. |
+| MobSF, SwiftLint, Periphery, XcodeBuildMCP | Optional developer tooling. No local Mac or Docker host verified. Hosted builds use Xcode directly. |
 | AI SDKs, local model engines, WASI, Linux userspace and full emulators | REFERENCE_ONLY. Benchmarks, isolation and licensing decisions pending. No guest packages installed into Windows. |
 
 ## Scanner dependency incident

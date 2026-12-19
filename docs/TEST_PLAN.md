@@ -1,6 +1,10 @@
 # What counts as working
 
-**Phase 0 evidence.** Eight portable Swift tests exercise parts of P01 and P02 in Windows Debug and Release. They cover admission, revocation, cancellation, route identity, response isolation and byte limits. Actual Keychain reads, connection attempts, raw stream decoding and device behavior remain untested. Track each case as pending, passed, failed, blocked or skipped. Preserve the build revision, toolchain, platform, fixture or authorized provider, steps, observed result and sanitized evidence.
+**Portable evidence.** Eleven Swift tests cover admission, revocation, cancellation, route identity, response isolation, byte limits, draft capacity, deletion and local JSON handling. This exercises parts of P01 and P02. Provider credential reads, real network dispatch, raw stream decoding and hardware behavior remain untested.
+
+**Simulator checks.** [OnboardingTests](../UITests/OnboardingTests.swift) drives a fresh install through the model guide, cloud preference, Back, offline choice, Keychain save, all five tabs, JSON error handling, draft entry and a privacy change. It checks the value after a large-text relaunch. The two simulator profiles and evidence collection are documented in [the toolchain guide](TOOLCHAIN.md). The app uses a real Keychain preference. This does not demonstrate protection of chat content.
+
+Track each case as pending, passed, failed, blocked or skipped. Preserve the revision, toolchain, platform, fixture or authorized provider, steps, observed result and sanitized evidence.
 
 ## First milestone acceptance cases
 

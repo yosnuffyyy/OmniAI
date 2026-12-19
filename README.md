@@ -2,11 +2,18 @@
 
 **An open-source AI workspace for iPhone, built with SwiftUI.** [MIT license](LICENSE)
 
-OmniAI is an early development preview. The iPhone target contains a Get Started screen and an Offline Only preference. The portable OmniCore package checks request permissions and keeps streaming replies separate. Chat, model inference, encrypted content storage and OmniCode are roadmap items.
+OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your session Library. Live AI, generation, durable encrypted history and coding agents are still in development.
 
 ## Try the preview
 
-Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator running iOS 17 or later. Select **Get Started**, review Offline Only and save the setting. Relaunch to check that the choice persisted. No API key or OmniAI account is needed.
+Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator running iOS 17 or later. Select **Get Started**, choose a privacy mode and appearance, then save and open the workspace. No API key or OmniAI account is needed.
+
+1. Draft a question in **Chat** or a brief in one of the five **Create** studios.
+2. Select **Add to Library**. Search for the draft, open it or remove it with a swipe and confirmation.
+3. Check JSON in **OmniCode**. Use sample data. Review the formatted result before reuse because numeric values or duplicate keys may change during parsing.
+4. Open **Settings → Privacy Center** to review Offline Only. You can also clear the session from Settings.
+
+**Drafts are temporary.** Closing the process loses all drafts. Avoid sensitive content in this preview.
 
 The green encryption check refers only to the saved setting. The app requests device-only, unlocked Keychain storage and reads the value back. This preview has no cloud inference, analytics or chat history. The optional source link opens GitHub outside the app.
 
@@ -18,7 +25,7 @@ On a clean phone, choose a provider, paste an eligible key and tap **Connect**. 
 
 This small journey exercises most of the foundations for Chat, Create and OmniCode. It forces the first build to handle money, privacy, interruption and recovery together. A separate **No API key needed** path leads to local model setup. Prove local chat and voice on the target phone early, before committing to a model size or simultaneous workloads.
 
-## What the user sees
+## Product roadmap
 
 | Destination | Main interaction | Trust signal |
 |---|---|---|
@@ -32,6 +39,8 @@ Use native navigation and typography. Start with graphite surfaces and a restrai
 
 ## Design review
 
+- [Current features and data handling](docs/DEVELOPMENT_STATUS.md)
+- [Native design system](docs/DESIGN_SYSTEM.md) and [motion rules](docs/ANIMATION_GUIDELINES.md)
 - [Build order and first engineering task](ROADMAP.md)
 - [Architecture and message lifecycle](docs/ARCHITECTURE.md)
 - [Quality gates and acceptance scenarios](docs/TEST_PLAN.md)

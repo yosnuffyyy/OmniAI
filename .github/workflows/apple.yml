@@ -1,5 +1,12 @@
 name: Apple build
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+      - 'scripts/*.ps1'
+      - '.github/workflows/security.yml'
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -24,7 +31,7 @@ jobs:
       - name: Collect simulator screenshots
         if: always() && hashFiles('Results.xcresult/Info.plist') != ''
         run: xcrun xcresulttool export attachments --path Results.xcresult --output-path captures
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: screenshots-${{ matrix.phone }}

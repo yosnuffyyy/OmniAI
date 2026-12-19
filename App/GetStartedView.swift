@@ -42,16 +42,16 @@ struct GetStartedView: View {
         .padding(.horizontal, 10)
       }
       ScrollView {
-        VStack(spacing: 24) {
-          OrbitMark(size: step == .welcome ? 122 : 80)
+        VStack(spacing: step == .setup ? 14 : 24) {
+          OrbitMark(size: step == .welcome ? 122 : step == .setup ? 56 : 80)
             .padding(.top, step == .welcome ? 38 : 12)
           VStack(spacing: 10) {
             Text(heading)
               .font(.largeTitle.bold()).fontDesign(.rounded)
               .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-            Text(subtitle).foregroundStyle(.secondary).font(.body)
+            Text(subtitle).foregroundStyle(Ink.detail).font(.body)
           }.multilineTextAlignment(.center)
-          VStack(alignment: .leading, spacing: 21) {
+          VStack(alignment: .leading, spacing: step == .setup ? 12 : 21) {
             switch step {
             case .welcome:
               Benefit(
@@ -62,16 +62,16 @@ struct GetStartedView: View {
                 "Your privacy setting will be encrypted in Keychain when you save it.",
                 systemImage: "lock"
               )
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(Ink.detail)
             case .setup:
               route(
                 title: "Offline Only",
-                description: "No API key needed. Draft prompts and check JSON on this iPhone.",
+                description: "Draft and check JSON locally. No API key needed.",
                 symbol: "iphone", local: true)
               route(
                 title: "Allow cloud later",
                 description:
-                  "Future cloud requests may cost money. Your provider will receive what you send.",
+                  "Providers receive your input and may charge for requests.",
                 symbol: "cloud", local: false)
               Button("Explore providers and models") { providerGuide = true }
                 .frame(minHeight: 44)
@@ -83,7 +83,7 @@ struct GetStartedView: View {
               Text(
                 "Drafts live in memory until you clear them or the app closes. No chat history is saved."
               )
-              .font(.subheadline).foregroundStyle(.secondary)
+              .font(.subheadline).foregroundStyle(Ink.detail)
             case .ready:
               Benefit(
                 title: "Privacy setting encrypted",
@@ -140,7 +140,7 @@ struct GetStartedView: View {
   private var subtitle: String {
     switch step {
     case .welcome: "One workspace for your ideas, creative projects and code."
-    case .setup: "You can change this in Privacy Center at any time."
+    case .setup: "Change this anytime in Privacy Center."
     case .privacy: "Review what stays on your iPhone."
     case .ready: "Start with a draft or open a local tool."
     }
@@ -160,10 +160,10 @@ struct GetStartedView: View {
         Image(systemName: symbol).foregroundStyle(Ink.accent).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 5) {
           Text(title).font(.headline)
-          Text(description).font(.subheadline).foregroundStyle(.secondary)
+          Text(description).font(.subheadline).foregroundStyle(Ink.detail)
         }.frame(maxWidth: .infinity, alignment: .leading)
         Image(systemName: offline == local ? "checkmark.circle.fill" : "circle")
-          .foregroundStyle(offline == local ? Ink.accent : .secondary)
+          .foregroundStyle(offline == local ? Ink.accent : Ink.detail)
       }
       .multilineTextAlignment(.leading)
       .padding(16).background(Ink.surface, in: RoundedRectangle(cornerRadius: Ink.corner))
@@ -190,7 +190,7 @@ struct OfflineControl: View {
           ? "Block cloud requests and downloads. Local drafting works without a model."
           : "Allow future provider connections. This preview doesn’t send prompts or collect API keys."
       )
-      .font(.subheadline).foregroundStyle(.secondary)
+      .font(.subheadline).foregroundStyle(Ink.detail)
     }
   }
 }

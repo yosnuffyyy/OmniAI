@@ -1,0 +1,22 @@
+name: Source checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify scanner downloads and load public advisories
+        shell: pwsh
+        run: |
+          $python = py -3.12 -c "import sys; print(sys.executable)"
+          if (!$python) { throw 'Python 3.12 is unavailable' }
+          ./scripts/install-scanners.ps1 -Python $python
+      - name: Check secrets, console output and scanner wheel
+        shell: pwsh
+        run: ./scripts/scan.ps1

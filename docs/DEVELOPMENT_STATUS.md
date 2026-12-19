@@ -1,0 +1,26 @@
+# Engineering status
+
+## Foundation
+
+OmniCore has no third-party runtime dependencies. Public history excludes local audit files, credentials and development tools. The [threat model](THREAT_MODEL.md), [distribution review](COMPLIANCE_MATRIX.md), [dependency audit](DEPENDENCY_AUDIT.md) and [test plan](TEST_PLAN.md) govern future additions.
+
+The first Apple [build and eight tests](https://github.com/yosnuffyyy/OmniAI/actions/runs/50539942893) established the macOS build path. Xcode 16.4 uses Swift 6.1.2 on the macOS 15 runner. Windows uses Swift 6.4.4 and Windows SDK 10.0.26100. The Windows Release test workaround is tracked in [toolchain notes](TOOLCHAIN.md).
+
+The two hosted documentation and design connections, Context7 and Figma, still require account sign-in for authenticated use. Neither is used by the app or required to build it. XcodeBuildMCP, Instruments and device provisioning remain separate interactive Mac tasks. The hosted runner uses xcodebuild and simctl directly.
+
+## Current data inventory
+
+| Data | Where it goes | Lifetime |
+|---|---|---|
+| Offline Only | One device-only generic password item, no synchronization | Read on launch. Access is restricted to an unlocked device. Keychain items can survive reinstall. |
+| Appearance | Standard preferences | Across launches. Contains only an appearance choice. |
+| Drafts, JSON and Library search | In-process SwiftUI state | Process lifetime. Up to 32 Library entries, each limited to 32 KiB. No history database, cloud upload or recovery. |
+| Model directory | Bundled provider names | Offline browsing only. No key entry or remote model discovery. |
+| GitHub link | Explicit external navigation in Settings when Offline Only is off | No prompts or app data included in the URL. |
+| Test evidence | GitHub Actions artifacts | Synthetic simulator data. Attachments expire after seven days. Never run this workflow with private inputs. |
+
+## Remaining work
+
+A green build covers the tested preview only. VoiceOver, reduced motion on hardware, background snapshots, network isolation, Keychain behavior across lock and reinstall, battery and thermal measurements remain open. Use synthetic text only. Screen keyboards, selection, screenshots and system memory are outside the preview’s guarantees.
+
+Phase 2 owns authentication and encrypted content storage. Phase 3 owns provider validation, credential isolation and live streaming. Provider selection, live voice, generation and agent execution stay unavailable until the relevant adapter, policy and device checks exist.

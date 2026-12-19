@@ -99,7 +99,7 @@ struct ModelGuide: View {
             Text(
               "Local AI needs no API key. Model installation is still in development. You can draft and format JSON now."
             )
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Ink.detail)
           }
         } else {
           Section {

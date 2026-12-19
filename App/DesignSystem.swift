@@ -15,6 +15,13 @@ enum Ink {
         ? UIColor(red: 0.034, green: 0.04, blue: 0.059, alpha: 1)
         : UIColor(red: 0.97, green: 0.975, blue: 0.993, alpha: 1)
     })
+  static let detail = Color(
+    uiColor: UIColor { traits in
+      if traits.accessibilityContrast == .high { return UIColor.label.resolvedColor(with: traits) }
+      return traits.userInterfaceStyle == .dark
+        ? UIColor(red: 0.70, green: 0.73, blue: 0.79, alpha: 1)
+        : UIColor(red: 0.32, green: 0.35, blue: 0.41, alpha: 1)
+    })
   static let surface = Color(uiColor: .secondarySystemGroupedBackground)
 }
 
@@ -80,7 +87,7 @@ struct Benefit: View {
       Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         Text(title).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        Text(detail).font(.subheadline).foregroundStyle(Ink.detail)
       }
     }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
   }

@@ -89,6 +89,7 @@ struct DraftEditor: View {
   @Binding var shelf: DraftShelf
   @State private var added = false
   @State private var invalid = false
+  @State private var formatted: String?
   @FocusState private var focused: Bool
 
   var body: some View {
@@ -107,23 +108,32 @@ struct DraftEditor: View {
           .padding().background(Ink.surface, in: RoundedRectangle(cornerRadius: Ink.corner))
           .accessibilityIdentifier("draft")
           .onChange(of: text) { _, _ in
+            formatted = nil
             if !text.isEmpty { added = false }
             invalid = false
           }
         if kind == .chat {
           Text("No model connected. Keep a draft here while you explore the app.")
-            .font(.subheadline).foregroundStyle(.secondary)
+            .font(.subheadline).foregroundStyle(Ink.detail)
         }
         if kind == .json {
           Button("Check and format") {
             focused = false
             do {
-              text = try JSONTool.format(text)
+              formatted = try JSONTool.format(text)
               invalid = false
             } catch {
               invalid = true
             }
           }.buttonStyle(.bordered).controlSize(.large)
+          if let formatted {
+            Text("Formatted preview").font(.headline)
+            Text(
+              "The original draft is unchanged. Parsing can normalize numbers and duplicate keys."
+            )
+            .font(.footnote).foregroundStyle(Ink.detail)
+            Text(formatted).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+          }
           if invalid {
             Text("Check the JSON syntax and the 32 KB size limit.").foregroundStyle(.red)
           }
@@ -146,7 +156,7 @@ struct DraftEditor: View {
               ? "Library full. Remove a draft to add another."
               : "Drafts stay in memory for this session only."
         )
-        .font(.footnote).foregroundStyle(.secondary)
+        .font(.footnote).foregroundStyle(Ink.detail)
         if added { Text("Added to Library").font(.callout.bold()).foregroundStyle(Ink.accent) }
       }.padding(Ink.edge)
     }
@@ -184,7 +194,7 @@ struct DraftLibrary: View {
             Label {
               VStack(alignment: .leading) {
                 Text(entry.text).lineLimit(2)
-                Text(entry.kind.rawValue).font(.caption).foregroundStyle(.secondary)
+                Text(entry.kind.rawValue).font(.caption).foregroundStyle(Ink.detail)
               }
             } icon: {
               Image(systemName: entry.kind.symbol)

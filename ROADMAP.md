@@ -16,9 +16,9 @@ These are exit criteria, not progress claims. The phase numbers refer to the mas
 | 9 · Optimization | Repeat all baseline workloads on release builds and smaller supported devices. | Explain regressions with traces, fix unacceptable ones, and retest. |
 | 10 · Release | Independent security, accessibility, privacy, licensing, regional and distribution reviews. | Inspect exact binaries, test install and update, and obtain explicit authorization before any submission or publication. |
 
-## First engineering task
+## Foundation checkpoint
 
-Build a small, portable Swift package that answers **may this action run?** Start with tests for locked state, Offline Only, unknown eligibility, credential origin mismatch, missing paid-use consent and one permitted path each for local and cloud chat. Feed decisions into a recording transport in tests. A denial must result in zero dispatches and zero credential reads. Repeat after revoking permission between decision and dispatch.
+The [engineering status](docs/DEVELOPMENT_STATUS.md) lists verified tools, build evidence and pending hardware checks. Phase 1 includes native onboarding and tab navigation. The model directory describes unavailable integrations. Selecting an authorized model needs a working engine or provider.
 
 The portable package now exercises admission and cancellation. Connect the gate to actual provider transports and add credential access counters. Keep fixtures out of production. Add device and network evidence before claiming enforcement. [Environment details](docs/TOOLCHAIN.md)
 
