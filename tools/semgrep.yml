@@ -1,0 +1,8 @@
+rules:
+  - id: no-core-console
+    message: Keep private data out of console logs in core services
+    severity: ERROR
+    languages: [swift]
+    pattern-either:
+      - pattern: print(...)
+      - pattern: debugPrint(...)

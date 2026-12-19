@@ -1,0 +1,178 @@
+[
+  {
+    "url": "https://github.com/airbnb/lottie-ios",
+    "head": "d09e1a8c61b3ef4dfea38389054d82b0773f6b5e"
+  },
+  {
+    "url": "https://github.com/anthropics/skills",
+    "head": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+  },
+  {
+    "url": "https://github.com/apple/swift-crypto",
+    "head": "48f63217c98cfbb087ee4b043e40e0af8b54dd28"
+  },
+  {
+    "url": "https://github.com/aquasecurity/trivy",
+    "head": "d44b6ba48c7fcb34d97fb7e79295697a1aab8678"
+  },
+  {
+    "url": "https://github.com/AvdLee/SwiftUI-Agent-Skill",
+    "head": "5d05fea14f6a570b347ff20326a874ed8e4e5c0b"
+  },
+  {
+    "url": "https://github.com/bytecodealliance/wasm-micro-runtime",
+    "head": "a1153ed126ab20070c233e9c5f594d818ee7f0e9"
+  },
+  {
+    "url": "https://github.com/capstone-engine/capstone",
+    "head": "e3f3a84cc23f453361556d40d1fb34d40a82e2d6"
+  },
+  {
+    "url": "https://github.com/ChimeHQ/SwiftTreeSitter",
+    "head": "30b982225cf383cf6a0de59f1428c82233f1c17f"
+  },
+  {
+    "url": "https://github.com/EmergeTools/Pow",
+    "head": "1b4b1dda28c50b95f0872927ee2226fe8b58950e"
+  },
+  {
+    "url": "https://github.com/getsentry/XcodeBuildMCP",
+    "head": "2998ac77ebbca59544e88a27f34bfb830db9d924"
+  },
+  {
+    "url": "https://github.com/ggml-org/llama.cpp",
+    "head": "a5377922fc65d365f423e58a6999dbbfddbda2bd"
+  },
+  {
+    "url": "https://github.com/github/github-mcp-server",
+    "head": "d1b59730fbb38f0cc81be3f811afe882b23e8e55"
+  },
+  {
+    "url": "https://github.com/gitleaks/gitleaks",
+    "head": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c"
+  },
+  {
+    "url": "https://github.com/google/osv-scanner",
+    "head": "ba1da187727297dcc4646fdc46fb7bdcfb5015f0"
+  },
+  {
+    "url": "https://github.com/HeroTransitions/Hero",
+    "head": "d7a72e13b034599ff694e6907f770e6bcb83f59d"
+  },
+  {
+    "url": "https://github.com/ish-app/ish",
+    "head": "35bf43d137364ebbbc155be7d1d7aa980b49333d"
+  },
+  {
+    "url": "https://github.com/kishikawakatsumi/KeychainAccess",
+    "head": "e0c7eebc5a4465a3c4680764f26b7a61f567cdaf"
+  },
+  {
+    "url": "https://github.com/libgit2/libgit2",
+    "head": "346248aee3acdf2d78f731a7bc3207ae838f7f70"
+  },
+  {
+    "url": "https://github.com/llvm/llvm-project",
+    "head": "6998be03229762fa41b5e9ae295142a8d7fb0660"
+  },
+  {
+    "url": "https://github.com/migueldeicaza/SwiftTerm",
+    "head": "020dfc4d514a93984201dc42895dc89646169dfd"
+  },
+  {
+    "url": "https://github.com/ml-explore/mlx-swift",
+    "head": "7dae91036c469b3df4ea454856925aca57076dd8"
+  },
+  {
+    "url": "https://github.com/ml-explore/mlx-swift-lm",
+    "head": "dd9d655bc52963a955f2adc593c1b91c9554906c"
+  },
+  {
+    "url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+    "head": "3ac37e74e5e7a10b55701c56daa120a2d26a7703"
+  },
+  {
+    "url": "https://github.com/nicklockwood/SwiftFormat",
+    "head": "907437ed88aae927eb2c29b9aeeeb203b5ae40ef"
+  },
+  {
+    "url": "https://github.com/openai/openai-agents-python",
+    "head": "c671013a51ed61c3ac7610aa0680d46f45ab6ff8"
+  },
+  {
+    "url": "https://github.com/OWASP/owasp-mastg",
+    "head": "aeb8e8bbb808040c7c97e05ce780caa12f7e2d67"
+  },
+  {
+    "url": "https://github.com/OWASP/owasp-masvs",
+    "head": "d582eb11914de7b0fd8d6e86a82fe71689c40c74"
+  },
+  {
+    "url": "https://github.com/peripheryapp/periphery",
+    "head": "56a0eb6fb97b785c8fbc1044ccbc7b5d9f06ebec"
+  },
+  {
+    "url": "https://github.com/pointfreeco/swift-snapshot-testing",
+    "head": "0c6380dd46cd45e00f2bf87cf6002f3478e84452"
+  },
+  {
+    "url": "https://github.com/qemu/qemu",
+    "head": "8f17e9d5e5eda7e997345d467141bf22bbb40f23"
+  },
+  {
+    "url": "https://github.com/realm/SwiftLint",
+    "head": "66325df4e254e98ea5d4c717dd44ec70ab524a97"
+  },
+  {
+    "url": "https://github.com/rive-app/rive-ios",
+    "head": "8d0afadecafd93099598baa432e17aad0b95ff13"
+  },
+  {
+    "url": "https://github.com/semgrep/semgrep",
+    "head": "1ddf67633d7d8330ca701918e1904a750772017c"
+  },
+  {
+    "url": "https://github.com/siteline/swiftui-introspect",
+    "head": "44764c65c92dbe558c3cdcd5ad94bb5818e7fd75"
+  },
+  {
+    "url": "https://github.com/sqlcipher/sqlcipher",
+    "head": "9c847bda1c2a24f1fdec634399529253163766fc"
+  },
+  {
+    "url": "https://github.com/swiftlang/swift-syntax",
+    "head": "6a7b5285c994a1aeed7c247c7d00f01ea04597a3"
+  },
+  {
+    "url": "https://github.com/swiftlang/swift-testing",
+    "head": "51c886bd6622700ef22e2cab1ccbda682701c0c2"
+  },
+  {
+    "url": "https://github.com/tree-sitter/tree-sitter",
+    "head": "dd909459af39a0dabdbbf3762626f5bbd10bd7bb"
+  },
+  {
+    "url": "https://github.com/unicorn-engine/unicorn",
+    "head": "7c5db94191defc1e04a4f66f4eb1220903cba837"
+  },
+  {
+    "url": "https://github.com/upstash/context7",
+    "head": "c06841ef69327d3007203e249266ce7597d96f79"
+  },
+  {
+    "url": "https://github.com/utmapp/UTM",
+    "head": "3d4b8d8cb1ce93a8b1a9610695c12487685f0c15"
+  },
+  {
+    "url": "https://github.com/vercel/ai",
+    "head": "94bffe07b2a3de442ad262d1e245940f1172fe86"
+  },
+  {
+    "url": "https://github.com/WebAssembly/wabt",
+    "head": "4fdb5de2550cb2816fbeb2c84de5d7b55d469257"
+  },
+  {
+    "url": "https://github.com/WebAssembly/WASI",
+    "head": "bf2d026a9bf38c46fe157436f444ead6c2876e08"
+  }
+]

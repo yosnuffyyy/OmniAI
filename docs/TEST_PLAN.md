@@ -1,0 +1,36 @@
+# What counts as working
+
+**Phase 0 evidence.** Eight portable Swift tests exercise parts of P01 and P02 in Windows Debug and Release. They cover admission, revocation, cancellation, route identity, response isolation and byte limits. Actual Keychain reads, connection attempts, raw stream decoding and device behavior remain untested. Track each case as pending, passed, failed, blocked or skipped. Preserve the build revision, toolchain, platform, fixture or authorized provider, steps, observed result and sanitized evidence.
+
+## First milestone acceptance cases
+
+| ID | Exercise | Required observation | Where |
+|---|---|---|---|
+| P01 | Table-test lock, Offline Only, wrong origin, unknown model, restricted plan and missing cost consent | Zero credential reads and zero sends on initial denial. A local request needs no provider secret. A permitted cloud request uses one verified route. | Portable unit tests |
+| P02 | Revoke access while a send waits. Deliver late chunks after Stop, then start another turn. | Queued work cannot dispatch after revocation. Late data changes neither response. No automatic retry. | Deterministic concurrency tests |
+| P03 | Split stream events inside Unicode characters, combine events, truncate the response and exceed the size limit | Exact text on valid input. Bounded failure on invalid input. No false completion. | Adapter fixtures |
+| U01 | Fresh launch, valid key, invalid key, expired key, denied model, quota and network outage | Choose → Paste → Connect targets under one minute excluding provider delay and required consent. Distinct actionable errors, masked input, no key saved on failed validation. | UI tests and observed new users |
+| U02 | Scroll up during a long reply, switch tabs, return, rotate, enlarge text and enable VoiceOver and Reduce Motion | Reading position and draft survive. Stop stays reachable. No clipped controls or per-token announcement flood. | Simulator and phone |
+| S01 | Save a thread, interrupt it, lock, kill and reopen the app | Snapshot obscured, authentication enforced, only saved content restored, partial reply labeled and no duplicate request. | Phone |
+| S02 | Repeat with synthetic markers in a temporary chat. Inspect app files, logs, indexes, caches, journals and backup selection. | No persistent temporary content. No plaintext saved content or secret markers outside approved protected storage. | Instrumented build and phone |
+| S03 | Corrupt a saved record, change keys, interrupt migration and run out of disk | Explicit recovery state. No unsafe fallback, silent deletion or false save confirmation. | Storage integration |
+| S04 | Enable Offline Only while connected, with pending downloads. Exercise model discovery, chat, Markdown, studios, voice, startup and each available runtime. | A known permitted test request verifies the observer before activation. Zero app-originated outbound requests while active. Recheck on relaunch and network changes. | Controlled traffic capture on phone |
+| C01 | With explicit authorization, use one eligible key and send one small prompt to the selected model | Observe a genuine stream, Stop, reported usage if available and encrypted restoration. No fixture or alternate billing route. | Live device |
+
+## Later checks that shape the foundation
+
+| Area | Release evidence |
+|---|---|
+| Local AI and voice | After installation, airplane-mode chat and audible local voice work. Test interruption, route changes, microphone shutdown and repeated model switches. Independently exercise cloud realtime voice. |
+| Create | Real supported outputs in each studio. Interrupt a video submission before acknowledgment and after receipt. Reopen without double submission. Inspect downloaded media and previews. |
+| OmniCode | A malicious fixture cannot expand scope. A rejected diff leaves originals unchanged. Approved changes roll back. Each runtime reports actual supported tools, exits within limits and cannot retrieve provider credentials. |
+| Release | Inspect clean install, upgrade, failure recovery, accessibility, privacy disclosures, notices, source obligations, region eligibility, entitlements and exact packaged modules. |
+
+## Quality checks at every change
+
+1. **Before merge.** State the user-visible behavior and risks. Add a regression case for each fixed defect. Run relevant portable tests, formatting, static checks, secret and dependency scans. Review new permissions and dependency provenance. Keep fixtures, sample keys and debug routes out of production.
+2. **On a Mac.** Build the iOS target, run Swift Testing or XCTest and XCUITest, review snapshots at small and large text sizes in both appearances, and run applicable sanitizers and concurrency diagnostics. Exercise loading, empty, failure, cancel and recovery states.
+3. **On the phone.** Measure Release builds on iPhone 16 Pro Max and a smaller supported device. Use the same 1,000-message synthetic history, timed token replay and scripted scrolling. Record five cold and five warm launches, time to interactive, peak memory, frame hitches and Stop latency. For voice add turn latency and audio dropouts. For local models and guests add load, throughput, heat and battery. Keep raw runs and distinguish local processing from network delay.
+4. **Before release.** Compare repeatable workloads to the first accepted baseline. Investigate regressions before signing off. Set device-specific budgets from measurements. Require documented data flows, design and accessibility review, known limitations, resolved high-severity issues, licensing and distribution review. Missing essential evidence keeps the affected feature out of release.
+
+The workload size and run count are proposed starting points. No performance numbers have been measured. Aim for smooth 60 fps interactions and up to 120 Hz on supported ProMotion displays when conditions allow. Report observed frame pacing separately.
