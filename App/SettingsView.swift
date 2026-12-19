@@ -47,8 +47,12 @@ struct SettingsView: View {
 
 struct PrivacyCenter: View {
   let session: Session
-  @State private var proposed = true
+  @State private var proposed: Bool
   @State private var verified = false
+  init(session: Session) {
+    self.session = session
+    _proposed = State(initialValue: session.offline)
+  }
   var body: some View {
     Form {
       Section {
@@ -70,7 +74,7 @@ struct PrivacyCenter: View {
       }
     }.disabled(session.saving)
       .navigationTitle("Privacy Center").navigationBarTitleDisplayMode(.inline)
-      .onAppear { proposed = session.offline }
+
   }
 }
 

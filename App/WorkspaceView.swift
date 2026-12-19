@@ -6,6 +6,7 @@ struct WorkspaceView: View {
   @State private var drafts: [DraftKind: String] = [:]
   @State private var selected = 0
   @State private var guide = false
+  @State private var libraryID = UUID()
 
   var body: some View {
     TabView(selection: $selected) {
@@ -39,9 +40,10 @@ struct WorkspaceView: View {
       }.tabItem { Label("OmniCode", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(2)
       NavigationStack {
         DraftLibrary(shelf: $shelf).navigationTitle("Library")
-      }.tabItem { Label("Library", systemImage: "books.vertical") }.tag(3)
+      }.id(libraryID).tabItem { Label("Library", systemImage: "books.vertical") }.tag(3)
       NavigationStack {
         SettingsView(session: session, count: shelf.entries.count, showModels: $guide) {
+          libraryID = UUID()
           drafts = [:]
           shelf = DraftShelf()
         }.navigationTitle("Settings")

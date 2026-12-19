@@ -179,7 +179,12 @@ struct OfflineControl: View {
   @Binding var offline: Bool
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Toggle("Offline Only", isOn: $offline).font(.headline).accessibilityIdentifier("offline")
+      HStack {
+        Text("Offline Only").font(.headline).accessibilityHidden(true)
+        Spacer()
+        Toggle("Offline Only", isOn: $offline)
+          .labelsHidden().fixedSize().accessibilityIdentifier("offline")
+      }
       Text(
         offline
           ? "Block cloud requests and downloads. Local drafting works without a model."

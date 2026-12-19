@@ -5,7 +5,7 @@ xcodebuild -version
 swift --version
 logs=$(mktemp -d)
 swift test 2>&1 | tee "$logs/core"
-grep -Eq 'Test run with [1-9][0-9]* tests.*passed' "$logs/core"
+grep -Eq 'Test run with (1[1-9]|[2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
 args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi
@@ -15,8 +15,9 @@ if [[ "$PHONE" == compact ]]; then model="iPhone SE (3rd generation)"; fi
 device=$(xcrun simctl create "OmniAI-$PHONE" "$model" "$runtime")
 trap 'xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device"' EXIT
 echo "Testing $model on $runtime"
+xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device,arch=arm64" build-for-testing
 xcrun simctl bootstatus "$device" -b
 if [[ "$PHONE" == max ]]; then xcrun simctl ui "$device" appearance dark; fi
-xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device" \
-  -parallel-testing-enabled NO -resultBundlePath Results.xcresult test | tee "$logs/ui"
+xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device,arch=arm64" \
+  -parallel-testing-enabled NO -resultBundlePath Results.xcresult test-without-building | tee "$logs/ui"
 grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$logs/ui"

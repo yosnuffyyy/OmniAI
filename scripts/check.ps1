@@ -4,8 +4,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Split-Path $PSScriptRoot)
 try {
     swift --version
-    swift-format lint --strict --recursive App Core Tests
-    swiftc -frontend -parse (Get-ChildItem App,Core -Recurse -Filter *.swift).FullName
+    swift-format lint --strict --recursive App Core Tests UITests
+    swiftc -frontend -parse (Get-ChildItem App,Core,UITests -Recurse -Filter *.swift).FullName
     foreach ($configuration in 'debug','release') {
         # Swift 6.4.4 on Windows can silently discover no optimized tests under Swift Build.
         $flags = @()
@@ -14,13 +14,13 @@ try {
         }
         swift test -c $configuration @flags 2>&1 | Tee-Object -Variable transcript
         $summary = ($transcript | Out-String) -replace '\x1B\[[0-9;]*m',''
-        if ($LASTEXITCODE -ne 0 -or $summary -notmatch 'Test run with (\d+) tests? in .*passed' -or [int]$Matches[1] -lt 8) {
+        if ($LASTEXITCODE -ne 0 -or $summary -notmatch 'Test run with (\d+) tests? in .*passed' -or [int]$Matches[1] -lt 11) {
             throw "Missing or failed Swift tests in $configuration"
         }
     }
     if ($IsWindows) {
         .local/bin/gitleaks git --redact .
-        foreach ($target in 'App','Core','Tests','tools','scripts','docs','Package.swift') {
+        foreach ($target in 'App','Core','UITests','Tests','tools','scripts','docs','Package.swift') {
             .local/bin/gitleaks dir --redact $target
         }
         .local/bin/trivy fs --disable-telemetry --offline-scan --scanners secret --skip-dirs .local --skip-dirs .agents --skip-dirs .build --exit-code 1 .

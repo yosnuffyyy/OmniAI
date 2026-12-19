@@ -3,6 +3,8 @@ import XCTest
 final class OnboardingTests: XCTestCase {
   @MainActor
   private func capture(_ name: String, _ app: XCUIApplication) {
+    // Allow the longest decorative entrance to settle for the visual record only.
+    RunLoop.current.run(until: Date().addingTimeInterval(0.75))
     let capture = XCTAttachment(screenshot: app.screenshot())
     capture.name = name
     capture.lifetime = .keepAlways
@@ -25,13 +27,17 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(start.waitForExistence(timeout: 45))
     capture("Welcome", app)
     start.tap()
+    capture("Choose", app)
     tap(app.buttons["Explore providers and models"])
+    capture("Models", app)
     tap(app.buttons["Cloud"])
     XCTAssertTrue(
       app.staticTexts["QwenCloud"].waitForExistence(timeout: 10) || app.buttons["QwenCloud"].exists)
     tap(app.buttons["closeGuide"])
     tap(app.buttons["Allow cloud later"])
     tap(app.buttons["Continue"])
+    XCTAssertTrue(app.switches["offline"].firstMatch.waitForExistence(timeout: 10))
+    XCTAssertEqual(app.switches["offline"].firstMatch.value as? String, "0")
     capture("Preferences", app)
     tap(app.buttons["Back"])
     tap(app.buttons["Offline Only"])
@@ -45,21 +51,40 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(tabs.waitForExistence(timeout: 15))
     capture("Chat", app)
     tap(tabs.buttons["Create"])
+    capture("Create", app)
     tap(app.buttons["Image"])
     XCTAssertTrue(app.navigationBars["Image Studio"].waitForExistence(timeout: 10))
     tap(tabs.buttons["OmniCode"])
+    capture("Code", app)
     tap(app.buttons["Check and format"])
     XCTAssertTrue(
       app.staticTexts["Check the JSON syntax and the 32 KB size limit."].waitForExistence(
         timeout: 10))
     tap(tabs.buttons["Library"])
     capture("Library", app)
+    tap(tabs.buttons["Chat"])
+    let input = app.descendants(matching: .any)["draft"].firstMatch
+    tap(input)
+    input.typeText("Sample draft")
+    if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+    let addDraft = app.buttons["Add to Library"]
+    if !addDraft.isHittable { app.swipeUp() }
+    tap(addDraft)
+    tap(tabs.buttons["Library"])
+    XCTAssertTrue(
+      app.descendants(matching: .any).containing(
+        NSPredicate(format: "label CONTAINS %@", "Sample draft")
+      ).firstMatch.waitForExistence(timeout: 10))
     tap(tabs.buttons["Settings"])
     tap(app.buttons["Privacy Center"])
     let offline = app.switches["offline"].firstMatch
     XCTAssertTrue(offline.waitForExistence(timeout: 10))
     XCTAssertEqual(offline.value as? String, "1")
-    offline.tap()
+    // SwiftUI can expose a switch and its containing row as two nested switches.
+    let thumb = offline.switches.firstMatch
+    (thumb.exists ? thumb : offline).tap()
+    XCTAssertEqual(offline.value as? String, "0")
+    capture("Privacy", app)
     tap(app.buttons["savePrivacy"])
     XCTAssertTrue(
       app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Privacy setting encrypted'"))
