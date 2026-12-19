@@ -4,6 +4,39 @@
   classes = {};
   objectVersion = 77;
   objects = {
+    B10000000000000000000001 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = B10000000000000000000005;
+      buildPhases = (B10000000000000000000004);
+      buildRules = ();
+      dependencies = (B10000000000000000000008);
+      fileSystemSynchronizedGroups = (B10000000000000000000002);
+      name = OmniAIUITests;
+      productName = OmniAIUITests;
+      productReference = B10000000000000000000003;
+      productType = "com.apple.product-type.bundle.ui-testing";
+    };
+    B10000000000000000000002 = { isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>"; };
+    B10000000000000000000003 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = OmniAIUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    B10000000000000000000004 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    B10000000000000000000005 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (B10000000000000000000006, B10000000000000000000007);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    B10000000000000000000006 = {
+      isa = XCBuildConfiguration;
+      buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = OmniAIUITests; PRODUCT_BUNDLE_IDENTIFIER = com.yosnuffyyy.OmniAIUITests; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = OmniAI; };
+      name = Debug;
+    };
+    B10000000000000000000007 = {
+      isa = XCBuildConfiguration;
+      buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = OmniAIUITests; PRODUCT_BUNDLE_IDENTIFIER = com.yosnuffyyy.OmniAIUITests; TARGETED_DEVICE_FAMILY = 1; TEST_TARGET_NAME = OmniAI; };
+      name = Release;
+    };
+    B10000000000000000000008 = { isa = PBXTargetDependency; target = A10000000000000000000007; targetProxy = B10000000000000000000009; };
+    B10000000000000000000009 = { isa = PBXContainerItemProxy; containerPortal = A10000000000000000000001; proxyType = 1; remoteGlobalIDString = A10000000000000000000007; remoteInfo = OmniAI; };
     A10000000000000000000001 = {
       isa = PBXProject;
       attributes = { BuildIndependentTargetsInParallel = YES; };
@@ -15,18 +48,18 @@
       productRefGroup = A10000000000000000000005;
       projectDirPath = "";
       projectRoot = "";
-      targets = (A10000000000000000000007);
+      targets = (A10000000000000000000007, B10000000000000000000001);
     };
     A10000000000000000000002 = {
       isa = PBXGroup;
-      children = (A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
+      children = (B10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
       sourceTree = "<group>";
     };
     A10000000000000000000003 = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
     A10000000000000000000004 = { isa = PBXFileSystemSynchronizedRootGroup; path = Core; sourceTree = "<group>"; };
     A10000000000000000000005 = {
       isa = PBXGroup;
-      children = (A10000000000000000000006);
+      children = (A10000000000000000000006, B10000000000000000000003);
       name = Products;
       sourceTree = "<group>";
     };
@@ -64,12 +97,12 @@
     };
     A10000000000000000000012 = {
       isa = XCBuildConfiguration;
-      buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; };
+      buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; };
       name = Debug;
     };
     A10000000000000000000013 = {
       isa = XCBuildConfiguration;
-      buildSettings = { SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; };
+      buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; };
       name = Release;
     };
     A10000000000000000000014 = {

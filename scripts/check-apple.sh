@@ -3,6 +3,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 xcodebuild -version
 swift --version
-swift test
-xcodebuild -project OmniAI.xcodeproj -scheme OmniAI -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+logs=$(mktemp -d)
+swift test 2>&1 | tee "$logs/core"
+grep -Eq 'Test run with [1-9][0-9]* tests.*passed' "$logs/core"
+args=(-project OmniAI.xcodeproj -scheme OmniAI)
+xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+if [[ -z "${PHONE:-}" ]]; then exit 0; fi
+runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys;print(next(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["identifier"].endswith("iOS-18-5")))')
+model="iPhone 16 Pro Max"
+if [[ "$PHONE" == compact ]]; then model="iPhone SE (3rd generation)"; fi
+device=$(xcrun simctl create "OmniAI-$PHONE" "$model" "$runtime")
+trap 'xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device"' EXIT
+echo "Testing $model on $runtime"
+xcrun simctl bootstatus "$device" -b
+if [[ "$PHONE" == max ]]; then xcrun simctl ui "$device" appearance dark; fi
+xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device" \
+  -parallel-testing-enabled NO -resultBundlePath Results.xcresult test | tee "$logs/ui"
+grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$logs/ui"

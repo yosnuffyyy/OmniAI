@@ -2,12 +2,31 @@ name: Apple build
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        phone: [compact, max]
+    env:
+      PHONE: ${{ matrix.phone }}
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
       - run: bash scripts/check-apple.sh
+      - name: Collect simulator screenshots
+        if: always() && hashFiles('Results.xcresult/Info.plist') != ''
+        run: xcrun xcresulttool export attachments --path Results.xcresult --output-path captures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: screenshots-${{ matrix.phone }}
+          path: captures/
+          retention-days: 7
