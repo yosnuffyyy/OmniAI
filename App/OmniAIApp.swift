@@ -2,12 +2,97 @@ import SwiftUI
 
 @main
 struct OmniAIApp: App {
-  private let preference = PrivacyPreference()
-  private let gate = RequestGate()
+  @AppStorage("appearance") private var appearance = Appearance.system
+  @Environment(\.scenePhase) private var phase
+  @State private var session = Session()
 
   var body: some Scene {
     WindowGroup {
-      GetStartedView(preference: preference, gate: gate)
+      RootView(session: session)
+        .preferredColorScheme(appearance.scheme)
+        .tint(Ink.accent)
+        .overlay {
+          if phase != .active {
+            ZStack {
+              Ink.canvas.ignoresSafeArea()
+              OrbitMark(size: 72)
+            }
+          }
+        }
+    }
+  }
+}
+
+@MainActor @Observable
+final class Session {
+  enum Stage { case loading, onboarding, workspace, failed }
+  private let preference = PrivacyPreference()
+  private let gate = RequestGate()
+  private(set) var stage = Stage.loading
+  private(set) var offline = true
+  private(set) var saving = false
+  var saveFailed = false
+
+  func restore() async {
+    stage = .loading
+    do {
+      let saved = try await preference.read()
+      offline = saved ?? true
+      await gate.update(locked: true, offlineOnly: offline)
+      stage = saved == nil ? .onboarding : .workspace
+    } catch {
+      stage = .failed
+    }
+  }
+
+  func persist(_ proposed: Bool) async -> Bool {
+    guard !saving else { return false }
+    saving = true
+    defer { saving = false }
+    do {
+      try await preference.save(proposed)
+      await gate.update(locked: true, offlineOnly: proposed)
+      offline = proposed
+      return true
+    } catch {
+      await gate.update(locked: true, offlineOnly: true)
+      offline = true
+      saveFailed = true
+      return false
+    }
+  }
+
+  func enter() { stage = .workspace }
+}
+
+struct RootView: View {
+  @Bindable var session: Session
+  @Environment(\.accessibilityReduceMotion) private var reduced
+
+  var body: some View {
+    ZStack {
+      Ink.canvas.ignoresSafeArea()
+      switch session.stage {
+      case .loading:
+        ProgressView("Opening OmniAI")
+      case .failed:
+        ContentUnavailableView {
+          Label("Settings unavailable", systemImage: "lock")
+        } description: {
+          Text("Unlock your iPhone to read your privacy setting.")
+        } actions: {
+          Button("Retry") { Task { await session.restore() } }
+        }
+      case .onboarding: GetStartedView(session: session)
+      case .workspace: WorkspaceView(session: session)
+      }
+    }
+    .animation(reduced ? nil : .easeOut(duration: 0.24), value: session.stage)
+    .task { if session.stage == .loading { await session.restore() } }
+    .alert("Couldn’t verify your setting", isPresented: $session.saveFailed) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text("Cloud access remains blocked. Unlock your iPhone and try saving again.")
     }
   }
 }

@@ -1,138 +1,191 @@
 import SwiftUI
 
 struct GetStartedView: View {
-  let preference: PrivacyPreference
-  let gate: RequestGate
+  enum Step: Int, CaseIterable {
+    case welcome, setup, privacy, ready
+    var action: String {
+      switch self {
+      case .welcome: "Get Started"
+      case .setup: "Continue"
+      case .privacy: "Save preferences"
+      case .ready: "Open workspace"
+      }
+    }
+  }
+  let session: Session
+  @Environment(\.accessibilityReduceMotion) private var reduced
+  @State private var step = Step.welcome
   @State private var offline = true
-  @State private var saved: Bool?
-  @State private var busy = true
-  @State private var failed = false
-  @State private var editing = false
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var backwards = false
+  @State private var providerGuide = false
+  @AccessibilityFocusState private var titleFocused: Bool
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 24) {
-        Image(systemName: "circle.hexagongrid.fill")
-          .font(.system(size: 52))
-          .foregroundStyle(.tint)
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 8) {
-          Text(saved == nil ? "Welcome to OmniAI" : "Your privacy settings")
-            .font(.largeTitle.bold())
-            .accessibilityAddTraits(.isHeader)
-          Text("An AI workspace for iPhone. You decide what leaves your device.")
-            .foregroundStyle(.secondary)
-        }
-        VStack(alignment: .leading, spacing: 18) {
-          Benefit("Open source", detail: "Read, modify and share the code under the MIT license.")
-          Benefit("No account required", detail: "You can start without an OmniAI login.")
-          Benefit("No tracking", detail: "No ads or usage analytics.")
-          if saved != nil && !failed {
-            Benefit(
-              "Privacy setting encrypted",
-              detail: "Your saved choice is protected by Keychain on this iPhone.")
+    VStack(spacing: 0) {
+      if step != .welcome {
+        HStack {
+          if step != .ready {
+            Button {
+              move(to: step == .privacy ? .setup : .welcome, back: true)
+            } label: {
+              Image(systemName: "chevron.left").frame(width: 44, height: 44)
+            }.accessibilityLabel("Back").disabled(session.saving)
           }
+          Spacer()
+          ForEach(Step.allCases, id: \.self) { current in
+            Capsule().fill(current == step ? Ink.accent : Color.secondary.opacity(0.28))
+              .frame(width: current == step ? 24 : 7, height: 7)
+          }
+          Spacer()
+          Color.clear.frame(width: step == .ready ? 0 : 44, height: 44)
         }
-        Divider()
-        if editing {
-          Toggle("Offline Only", isOn: $offline)
-            .font(.headline)
-            .disabled(busy)
-          Text("Keep cloud requests blocked. This preview has no connected AI providers.")
-            .font(.subheadline).foregroundStyle(.secondary)
-        } else if let saved {
-          Label(saved ? "Offline Only is on" : "Offline Only is off", systemImage: "lock.shield")
-            .font(.headline)
+        .padding(.horizontal, 10)
+      }
+      ScrollView {
+        VStack(spacing: 24) {
+          OrbitMark(size: step == .welcome ? 122 : 80)
+            .padding(.top, step == .welcome ? 38 : 12)
+          VStack(spacing: 10) {
+            Text(heading)
+              .font(.largeTitle.bold()).fontDesign(.rounded)
+              .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
+            Text(subtitle).foregroundStyle(.secondary).font(.body)
+          }.multilineTextAlignment(.center)
+          VStack(alignment: .leading, spacing: 21) {
+            switch step {
+            case .welcome:
+              Benefit(
+                title: "Open source", detail: "Inspect and reuse the code under the MIT license.")
+              Benefit(title: "No account required", detail: "Start without an OmniAI login.")
+              Benefit(title: "No tracking", detail: "No ads or usage analytics.")
+              Label(
+                "Your privacy setting will be encrypted in Keychain when you save it.",
+                systemImage: "lock"
+              )
+              .font(.footnote).foregroundStyle(.secondary)
+            case .setup:
+              route(
+                title: "Offline Only",
+                description: "No API key needed. Draft prompts and check JSON on this iPhone.",
+                symbol: "iphone", local: true)
+              route(
+                title: "Allow cloud later",
+                description:
+                  "Future cloud requests may cost money. Your provider will receive what you send.",
+                symbol: "cloud", local: false)
+              Button("Explore providers and models") { providerGuide = true }
+                .frame(minHeight: 44)
+            case .privacy:
+              OfflineControl(offline: $offline)
+              Divider()
+              Text("Appearance").font(.headline)
+              AppearancePicker()
+              Text(
+                "Drafts live in memory until you clear them or the app closes. No chat history is saved."
+              )
+              .font(.subheadline).foregroundStyle(.secondary)
+            case .ready:
+              Benefit(
+                title: "Privacy setting encrypted",
+                detail: "Your choice was saved and read back from this iPhone’s Keychain.")
+              Benefit(
+                title: session.offline ? "Offline Only is on" : "Cloud use allowed later",
+                detail: "No providers are connected. No model downloads have started.")
+            }
+          }
+          .padding(.top, 10)
         }
-        if failed {
-          Label(
-            "Couldn’t verify the setting. Unlock your iPhone and try again.",
-            systemImage: "exclamationmark.triangle"
-          )
-          .foregroundStyle(.primary)
-        }
-        Text("Development preview · Chat and media storage are still in development.")
-          .font(.footnote).foregroundStyle(.secondary)
-        if !offline, saved == false, !failed, !editing,
-          let url = URL(string: "https://github.com/yosnuffyyy/OmniAI")
-        {
-          Link("View source on GitHub", destination: url)
+        .frame(maxWidth: 480)
+        .padding(.horizontal, Ink.edge).padding(.bottom, 24)
+        .frame(maxWidth: .infinity)
+      }
+      .id(step)
+      .transition(
+        reduced
+          ? .identity
+          : .asymmetric(
+            insertion: .move(edge: backwards ? .leading : .trailing).combined(with: .opacity),
+            removal: .opacity))
+      Button(step.action) {
+        switch step {
+        case .welcome: move(to: .setup)
+        case .setup: move(to: .privacy)
+        case .privacy:
+          Task { if await session.persist(offline) { move(to: .ready) } }
+        case .ready: session.enter()
         }
       }
-      .frame(maxWidth: 500, alignment: .leading)
-      .padding(24)
-      .frame(maxWidth: .infinity)
+      .buttonStyle(PrimaryAction())
+      .disabled(session.saving)
+      .frame(maxWidth: 480)
+      .padding(.horizontal, Ink.edge).padding(.vertical, 14)
     }
-    .safeAreaInset(edge: .bottom) {
-      Button {
-        if failed || editing {
-          busy = true
-          Task { await synchronize(save: editing && !failed) }
-        } else {
-          editing = true
-        }
-      } label: {
-        if busy {
-          ProgressView().accessibilityLabel("Checking settings")
-            .frame(maxWidth: .infinity)
-        } else {
-          Text(
-            failed
-              ? "Retry"
-              : editing
-                ? "Save privacy setting" : saved == nil ? "Get Started" : "Edit privacy setting"
-          )
-          .font(.headline).frame(maxWidth: .infinity)
-        }
-      }
-      .disabled(busy)
-      .buttonStyle(.borderedProminent)
-      .controlSize(.large)
-      .frame(maxWidth: 500)
-      .padding()
-      .background(.regularMaterial)
+    .disabled(session.saving)
+    .overlay {
+      if session.saving { ProgressView("Saving").padding().background(Ink.surface, in: Capsule()) }
     }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: editing)
-    .task { await synchronize(save: false) }
+    .sheet(isPresented: $providerGuide) { ModelGuide() }
+    .sensoryFeedback(.success, trigger: step == .ready) { _, ready in ready }
   }
 
-  private func synchronize(save: Bool) async {
-    defer { busy = false }
-    do {
-      if save { try await preference.save(offline) }
-      saved = try await preference.read()
-      offline = saved ?? true
-      await gate.update(locked: true, offlineOnly: offline)
-      failed = false
-      editing = false
-    } catch {
-      await gate.update(locked: true, offlineOnly: true)
-      failed = true
-      saved = nil
-      editing = false
-      offline = true
+  private var heading: String {
+    switch step {
+    case .welcome: "Welcome to OmniAI"
+    case .setup: "Choose your path"
+    case .privacy: "Make it yours"
+    case .ready: "You’re ready"
     }
+  }
+
+  private var subtitle: String {
+    switch step {
+    case .welcome: "One workspace for your ideas, creative projects and code."
+    case .setup: "You can change this in Privacy Center at any time."
+    case .privacy: "Review what stays on your iPhone."
+    case .ready: "Start with a draft or open a local tool."
+    }
+  }
+
+  private func move(to next: Step, back: Bool = false) {
+    backwards = back
+    withAnimation(reduced ? nil : .snappy(duration: 0.3)) { step = next }
+    titleFocused = true
+  }
+
+  private func route(title: String, description: String, symbol: String, local: Bool) -> some View {
+    Button {
+      withAnimation(reduced ? nil : .easeOut(duration: 0.15)) { offline = local }
+    } label: {
+      HStack(alignment: .top, spacing: 13) {
+        Image(systemName: symbol).foregroundStyle(Ink.accent).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 5) {
+          Text(title).font(.headline)
+          Text(description).font(.subheadline).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: offline == local ? "checkmark.circle.fill" : "circle")
+          .foregroundStyle(offline == local ? Ink.accent : .secondary)
+      }
+      .multilineTextAlignment(.leading)
+      .padding(16).background(Ink.surface, in: RoundedRectangle(cornerRadius: Ink.corner))
+      .overlay(
+        RoundedRectangle(cornerRadius: Ink.corner).stroke(
+          offline == local ? Ink.accent : .clear, lineWidth: 2))
+    }.buttonStyle(.plain).accessibilityLabel(title).accessibilityHint(description)
+      .accessibilityAddTraits(offline == local ? .isSelected : [])
   }
 }
 
-private struct Benefit: View {
-  let title: LocalizedStringKey
-  let detail: LocalizedStringKey
-
-  init(_ title: LocalizedStringKey, detail: LocalizedStringKey) {
-    self.title = title
-    self.detail = detail
-  }
-
+struct OfflineControl: View {
+  @Binding var offline: Bool
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Image(systemName: "checkmark.circle.fill")
-        .foregroundStyle(.green).accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(.secondary)
-      }
-    }.accessibilityElement(children: .combine)
+    VStack(alignment: .leading, spacing: 8) {
+      Toggle("Offline Only", isOn: $offline).font(.headline).accessibilityIdentifier("offline")
+      Text(
+        offline
+          ? "Block cloud requests and downloads. Local drafting works without a model."
+          : "Allow future provider connections. This preview doesn’t send prompts or collect API keys."
+      )
+      .font(.subheadline).foregroundStyle(.secondary)
+    }
   }
 }

@@ -2,13 +2,77 @@ import XCTest
 
 final class OnboardingTests: XCTestCase {
   @MainActor
-  func testFirstLaunch() throws {
-    let app = XCUIApplication()
-    app.launch()
-    XCTAssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 15))
+  private func capture(_ name: String, _ app: XCUIApplication) {
     let capture = XCTAttachment(screenshot: app.screenshot())
-    capture.name = "Welcome"
+    capture.name = name
     capture.lifetime = .keepAlways
     add(capture)
+  }
+
+  @MainActor
+  private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(
+      element.waitForExistence(timeout: 15), "Missing \(element)", file: file, line: line)
+    element.tap()
+  }
+
+  @MainActor
+  func testFirstLaunch() throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launch()
+    let start = app.buttons["Get Started"]
+    XCTAssertTrue(start.waitForExistence(timeout: 45))
+    capture("Welcome", app)
+    start.tap()
+    tap(app.buttons["Explore providers and models"])
+    tap(app.buttons["Cloud"])
+    XCTAssertTrue(
+      app.staticTexts["QwenCloud"].waitForExistence(timeout: 10) || app.buttons["QwenCloud"].exists)
+    tap(app.buttons["closeGuide"])
+    tap(app.buttons["Allow cloud later"])
+    tap(app.buttons["Continue"])
+    capture("Preferences", app)
+    tap(app.buttons["Back"])
+    tap(app.buttons["Offline Only"])
+    tap(app.buttons["Continue"])
+    tap(app.buttons["Save preferences"])
+    let open = app.buttons["Open workspace"]
+    XCTAssertTrue(open.waitForExistence(timeout: 20))
+    capture("Saved", app)
+    open.tap()
+    let tabs = app.tabBars.firstMatch
+    XCTAssertTrue(tabs.waitForExistence(timeout: 15))
+    capture("Chat", app)
+    tap(tabs.buttons["Create"])
+    tap(app.buttons["Image"])
+    XCTAssertTrue(app.navigationBars["Image Studio"].waitForExistence(timeout: 10))
+    tap(tabs.buttons["OmniCode"])
+    tap(app.buttons["Check and format"])
+    XCTAssertTrue(
+      app.staticTexts["Check the JSON syntax and the 32 KB size limit."].waitForExistence(
+        timeout: 10))
+    tap(tabs.buttons["Library"])
+    capture("Library", app)
+    tap(tabs.buttons["Settings"])
+    tap(app.buttons["Privacy Center"])
+    let offline = app.switches["offline"].firstMatch
+    XCTAssertTrue(offline.waitForExistence(timeout: 10))
+    XCTAssertEqual(offline.value as? String, "1")
+    offline.tap()
+    tap(app.buttons["savePrivacy"])
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Privacy setting encrypted'"))
+        .firstMatch.waitForExistence(timeout: 10))
+    app.terminate()
+    app.launchArguments = [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+    ]
+    app.launch()
+    tap(tabs.buttons["Settings"])
+    tap(app.buttons["Privacy Center"])
+    XCTAssertTrue(offline.waitForExistence(timeout: 10))
+    XCTAssertEqual(offline.value as? String, "0")
+    capture("Large text", app)
   }
 }
