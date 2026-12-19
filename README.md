@@ -2,7 +2,7 @@
 
 **An open-source AI workspace for iPhone, built with SwiftUI.** [MIT license](LICENSE)
 
-OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your session Library. Live AI, generation, durable encrypted history and coding agents are still in development.
+OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Live AI, generation, durable encrypted history and coding agents are still in development.
 
 ## Try the preview
 
@@ -13,7 +13,7 @@ Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator runn
 3. Check JSON in **OmniCode**. Use sample data. Review the formatted result before reuse because numeric values or duplicate keys may change during parsing.
 4. Open **Settings → Privacy Center** to review Offline Only. You can also clear the session from Settings.
 
-**Drafts are temporary.** Closing the process loses all drafts. Avoid sensitive content in this preview.
+**Temporary by default.** On a passcode-protected iPhone, choose **Settings → Enable encrypted Library** to keep current and future Library entries. Unsaved editor text disappears on lock. Once enabled, the app locks in the background or via **Lock now**. Removing your passcode can make the Library unrecoverable. Read [storage and recovery](docs/STORAGE.md) before enabling. Use synthetic content during testing.
 
 The green encryption check refers only to the saved setting. The app requests device-only, unlocked Keychain storage and reads the value back. This preview has no cloud inference, analytics or chat history. The optional source link opens GitHub outside the app.
 

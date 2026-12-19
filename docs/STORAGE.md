@@ -1,0 +1,23 @@
+# Library storage and recovery
+
+Use test content until the physical device checks below are complete.
+
+## User choices
+
+By default, closing the process discards the session. Enabling storage requires a confirmation and system authentication. It imports the current Library, including favorites. Only Add to Library saves editor content. Lock now, entering the background or loss of protected data closes the workspace and discards unsaved edits. Return through Unlock. The device authenticates with Face ID, Touch ID or its passcode. A scene cover hides the workspace when inactive. It does not prevent screenshots.
+
+The key requires [user presence](https://developer.apple.com/documentation/security/secaccesscontrolcreateflags/userpresence). Changes to enrolled faces or fingerprints do not invalidate this policy. Anyone who can authenticate with the current device credentials can unlock. The app has no biometric templates or independent password. The [passcode-dependent, device-only Keychain class](https://support.apple.com/guide/security/secb0694df1a/web) means removing the passcode can invalidate access. There is no recovery key, synchronization or supported transfer.
+
+## Data flow
+
+- The store creates a random 256-bit key in a separate, non-synchronizing Keychain item. The unlocked session retains a working key. Lock drops it and invalidates pending authentication. Swift and OS memory copies cannot be guaranteed to be overwritten.
+- A single bounded record database holds at most 32 entries of 32 KiB each. CryptoKit AES-GCM authenticates the versioned snapshot with a fixed application and format identifier. The file contains the combined nonce, ciphertext and tag. Atomic replacement writes ciphertext only. There is no separate plaintext index or journal.
+- The LibraryVault folder in Application Support is marked excluded from backup. Creation checks the flag and requests complete file protection. The stored schema is v1. There is no older persisted Library format. Unknown versions and malformed records fail closed. Authentication does not protect against restoration of an older valid snapshot.
+- Clearing drafts writes an empty Library while retaining the key. Erase encrypted Library requires confirmation and device authentication, removes the key and directory, then returns to temporary mode. Partial failures may require retrying erase. A surviving key without a file, including after reinstall, needs explicit cleanup. Flash blocks, screenshots and external copies cannot be recalled.
+- On read errors, retry with the phone unlocked. Never erase a Library you still need. Missing keys and damaged files may be unrecoverable.
+
+## Device acceptance checklist
+
+Use synthetic drafts. Enable storage, lock and cancel authentication. Verify denied access, successful biometric unlock, passcode fallback, backgrounding during unlock, device lock, relaunch, favorites, deletion, passcode changes and re-enrollment. Inspect the app switcher, file protection, backup contents, logs and temporary files. Exercise low storage and interrupted writes. Test passcode removal only on a dedicated test phone. Verify key and file cleanup after erase and reinstall.
+
+Automated file tests exercise round trips, changed ciphertext, rejected wrong keys, corruption and truncation. These tests do not establish hardware behavior. No provider keys, chat transcripts or attachments are stored by this milestone.

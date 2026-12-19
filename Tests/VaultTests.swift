@@ -50,3 +50,36 @@ import Testing
     #expect(try store.read(key: key).entries.isEmpty)
   }
 #endif
+private actor DeferredUnlock: VaultStorage {
+  private var completion: CheckedContinuation<DraftShelf, Never>?
+  func configured() -> Bool { true }
+  func save(_ shelf: DraftShelf) {}
+  func perform(_ operation: VaultOperation) async throws -> DraftShelf {
+    await withCheckedContinuation { completion = $0 }
+  }
+  func lock() {
+    var late = DraftShelf()
+    _ = late.add("late result", kind: .chat)
+    completion?.resume(returning: late)
+    completion = nil
+  }
+  func waitForPrompt() async {
+    while completion == nil { await Task.yield() }
+  }
+}
+
+@Test @MainActor func lockingRejectsLateAuthentication() async throws {
+  let store = DeferredUnlock()
+  let vault = LibraryVault(store: store)
+  try await vault.restore()
+  #expect(vault.locked)
+  let task = vault.authenticate(.unlock)
+  await store.waitForPrompt()
+  let duplicate = vault.authenticate(.unlock)
+  #expect(duplicate == nil)
+  vault.lock()
+  await task?.value
+  #expect(vault.locked)
+  #expect(vault.shelf.entries.isEmpty)
+  #expect(!vault.busy)
+}

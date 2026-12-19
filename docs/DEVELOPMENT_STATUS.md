@@ -14,7 +14,8 @@ The two hosted documentation and design connections, Context7 and Figma, still r
 |---|---|---|
 | Offline Only | One device-only generic password item, no synchronization | Read on launch. Access is restricted to an unlocked device. Keychain items can survive reinstall. |
 | Appearance, reduced app motion and haptics | Standard preferences | Across launches. No draft data. |
-| Drafts, favorites, JSON and Library search | In-process SwiftUI state | Process lifetime. Up to 32 Library entries, each limited to 32 KiB. No history database, cloud upload or recovery. |
+| Library drafts and favorites | Temporary by default, opt-in [encrypted file](STORAGE.md) with device-only Keychain key | Up to 32 entries, each limited to 32 KiB. No cloud recovery. |
+| Editor text and Library search | In-process state | Lost on app lock or process exit. |
 | Model directory | Bundled provider names | Offline browsing only. No key entry or remote model discovery. |
 | Source and license links | Explicit external navigation in Settings when Offline Only is off | No prompts or app data included in the URL. |
 | Test evidence | GitHub Actions artifacts | Synthetic simulator data. Attachments expire after seven days. Never run this workflow with private inputs. |
@@ -23,4 +24,4 @@ The two hosted documentation and design connections, Context7 and Figma, still r
 
 A green build covers the tested preview only. VoiceOver, reduced motion on hardware, background snapshots, network isolation, Keychain behavior across lock and reinstall, battery and thermal measurements remain open. Use synthetic text only. Screen keyboards, selection, screenshots and system memory are outside the preview’s guarantees.
 
-Phase 2 owns authentication and encrypted content storage. Phase 3 owns provider validation, credential isolation and live streaming. Provider selection, live voice, generation and agent execution stay unavailable until the relevant adapter, policy and device checks exist.
+Phase 2 has begun with optional Library storage and device authentication. Physical verification, key rotation and large attachments remain open. Phase 3 owns provider validation, credential isolation and live streaming. Provider selection, live voice, generation and agent execution stay unavailable until the relevant adapter, policy and device checks exist.

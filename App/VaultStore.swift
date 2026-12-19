@@ -3,12 +3,9 @@ import Foundation
 import LocalAuthentication
 import Security
 
-actor VaultStore {
-  enum Operation: Sendable {
-    case create(DraftShelf)
-    case unlock, erase
-  }
-  enum Failure: Error { case unavailable, authentication, storage }
+actor VaultStore: VaultStorage {
+  typealias Failure = VaultFailure
+  typealias Operation = VaultOperation
   private var pending: LAContext?
   private var key: SymmetricKey?
 
@@ -73,11 +70,12 @@ actor VaultStore {
     case .unlock: reason = "Unlock your encrypted OmniAI Library."
     case .erase: reason = "Permanently erase the encrypted Library and its key."
     }
-    guard
-      (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason))
-        == true,
-      pending === context, !Task.isCancelled
-    else { throw Failure.authentication }
+    let accepted: Bool = await withCheckedContinuation { continuation in
+      context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in
+        continuation.resume(returning: success)
+      }
+    }
+    guard accepted, pending === context, !Task.isCancelled else { throw Failure.authentication }
 
     switch operation {
     case .create(let shelf):

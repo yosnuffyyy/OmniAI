@@ -8,6 +8,6 @@ Welcome links to Privacy & open source. Keep these statements limited to the shi
 | No account | The app starts without an OmniAI account. A future provider may have separate requirements. |
 | No analytics | No usage reporting or advertising SDK in the preview. This says nothing about OS diagnostics or third-party retention. |
 | Privacy setting encrypted | Display after saving the Offline Only flag and reading it back from Keychain. Appearance, reduced motion and haptics use ordinary preferences. |
-| Session drafts | Memory only. Drafts and favorites disappear when the process ends. Removal makes no promise of secure erasure. |
+| Session drafts | Temporary by default. After explicit consent, Library entries and favorites persist in a local encrypted file. Editor text stays temporary. Removal makes no promise of secure erasure. |
 
-The preview has no app lock, provider connection, synced history or end-to-end messaging. Avoid claims about encryption of all content. Include the receiving provider, applicable retention and potential charges before introducing a real transfer.
+The preview has optional [app lock](STORAGE.md) and no provider connection, synced history or end-to-end messaging. Avoid claims about encryption of all content. Include the receiving provider, applicable retention and potential charges before introducing a real transfer.

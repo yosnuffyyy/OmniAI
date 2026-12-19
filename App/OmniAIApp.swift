@@ -32,7 +32,7 @@ struct OmniAIApp: App {
 @MainActor @Observable
 final class Session {
   enum Stage { case loading, onboarding, workspace, failed }
-  let vault = LibraryVault()
+  let vault = LibraryVault(store: VaultStore())
   private let preference = PrivacyPreference()
   private let gate = RequestGate()
   private(set) var stage = Stage.loading
