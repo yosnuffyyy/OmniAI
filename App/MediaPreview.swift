@@ -39,7 +39,10 @@ private final class ClipSource: NSObject, AVAssetResourceLoaderDelegate {
 }
 
 struct MediaPreview: View {
-  let studio: Studio
+  let job: MediaJob
+  private var studio: Studio { job.studio }
+  @State private var editing = false
+  var allowEditing = true
   let data: Data
   @State private var audio: AVAudioPlayer?
   @State private var video: AVPlayer?
@@ -69,10 +72,17 @@ struct MediaPreview: View {
           .onChange(of: loop) { _, on in audio.numberOfLoops = on ? -1 : 0 }
       }
       if image != nil || video != nil || audio != nil {
+        if allowEditing {
+          Button("Edit media", systemImage: "slider.horizontal.3") {
+            audio?.stop()
+            video?.pause()
+            editing = true
+          }
+        }
         Button("Export unencrypted copy", systemImage: "square.and.arrow.up") { exporting = true }
       }
       if !message.isEmpty { Text(message) }
-    }.onAppear { prepare() }
+    }.sheet(isPresented: $editing) { MediaEditor(job: job, data: data) }.onAppear { prepare() }
       .onDisappear {
         audio?.stop()
         video?.pause()
@@ -83,7 +93,7 @@ struct MediaPreview: View {
       }
       .fileExporter(
         isPresented: $exporting, document: MediaDocument(data: data),
-        contentType: UTType(filenameExtension: studio.fileType) ?? .data,
+        contentType: UTType(filenameExtension: job.fileType) ?? .data,
         defaultFilename: "OmniAI-" + studio.rawValue
       ) { result in
         if case .failure = result { message = "Export failed." }
@@ -91,7 +101,7 @@ struct MediaPreview: View {
   }
   private func prepare() {
     message = "Preview unavailable."
-    guard studio.accepts(data) else { return }
+    guard job.accepts(data) else { return }
     switch studio {
     case .image:
       guard let input = CGImageSourceCreateWithData(data as CFData, nil),

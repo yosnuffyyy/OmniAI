@@ -1,4 +1,6 @@
+import AVFoundation
 import CryptoKit
+import UIKit
 import XCTest
 
 @testable import OmniAI
@@ -111,5 +113,83 @@ final class ChatTests: XCTestCase {
       _ = try await keys.read(.deepSeek)
       XCTFail("Key remained after removal")
     } catch ChatIssue.key {}
+  }
+}
+
+final class CreationTests: XCTestCase {
+  @MainActor func testMediaEdits() async throws {
+    let bytes = try EffectRenderer.render("Sweep", seconds: 2)
+    let audio = MediaJob(studio: .effects, option: "Sweep", state: .saved)
+    var edit = EditPlan()
+    edit.start = 0.25
+    edit.end = 0.75
+    edit.fade = 0.1
+    let wave = try await MediaRenderer.render(edit, job: audio, data: bytes)
+    let player = try AVAudioPlayer(data: wave)
+    XCTAssertEqual(player.duration, 1, accuracy: 0.01)
+    let peaks = try await MediaRenderer.waveform(wave, "wav")
+    XCTAssertTrue(peaks.contains { $0 > 0 })
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 80, height: 40), format: format)
+      .jpegData(withCompressionQuality: 0.9) { context in
+        UIColor.red.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 80, height: 40))
+      }
+    edit.rotation = 1
+    edit.crop = 0.5
+    let photo = MediaJob(studio: .image, option: "1:1", state: .saved)
+    let jpeg = try await MediaRenderer.render(edit, job: photo, data: image)
+    let result = try XCTUnwrap(UIImage(data: jpeg))
+    XCTAssertEqual(result.size, CGSize(width: 20, height: 40))
+  }
+
+  func testMovieEdit() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString + ".mp4")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+    let input = AVAssetWriterInput(
+      mediaType: .video,
+      outputSettings: [
+        AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 320, AVVideoHeightKey: 240,
+      ])
+    let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+      assetWriterInput: input,
+      sourcePixelBufferAttributes: [
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+      ])
+    writer.add(input)
+    XCTAssertTrue(writer.startWriting())
+    writer.startSession(atSourceTime: .zero)
+    var pixel: CVPixelBuffer?
+    XCTAssertEqual(
+      CVPixelBufferCreate(nil, 320, 240, kCVPixelFormatType_32BGRA, nil, &pixel), kCVReturnSuccess)
+    let frame = try XCTUnwrap(pixel)
+    CVPixelBufferLockBaseAddress(frame, [])
+    memset(try XCTUnwrap(CVPixelBufferGetBaseAddress(frame)), 0, CVPixelBufferGetDataSize(frame))
+    CVPixelBufferUnlockBaseAddress(frame, [])
+    for i in 0..<12 {
+      for _ in 0..<200 where !input.isReadyForMoreMediaData {
+        try await Task.sleep(for: .milliseconds(10))
+      }
+      XCTAssertTrue(
+        adaptor.append(frame, withPresentationTime: CMTime(value: Int64(i), timescale: 6)))
+    }
+    writer.endSession(atSourceTime: CMTime(value: 2, timescale: 1))
+    input.markAsFinished()
+    await writer.finishWriting()
+    XCTAssertEqual(writer.status, .completed)
+    let job = MediaJob(studio: .video, option: "16:9", remote: "job-test", state: .saved)
+    var edit = EditPlan()
+    edit.end = 0.5
+    edit.speed = 2
+    let result = try await MediaRenderer.render(edit, job: job, data: Data(contentsOf: url))
+    XCTAssertTrue(job.editedCopy.accepts(result))
+    let editedURL = url.deletingPathExtension().appendingPathExtension("edit.mp4")
+    defer { try? FileManager.default.removeItem(at: editedURL) }
+    try result.write(to: editedURL)
+    let duration = try await AVURLAsset(url: editedURL).load(.duration)
+    XCTAssertEqual(duration.seconds, 0.5, accuracy: 0.1)
   }
 }

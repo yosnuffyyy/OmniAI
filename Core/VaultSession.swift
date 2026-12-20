@@ -55,7 +55,7 @@ final class LibraryVault {
     busy = true
     defer { busy = false }
     if let data {
-      guard job.studio.accepts(data) else { throw MediaError.invalid }
+      guard job.accepts(data) else { throw MediaError.invalid }
       try await storage.commit(data, id: result, shelf: next)
     } else {
       try await storage.save(next)

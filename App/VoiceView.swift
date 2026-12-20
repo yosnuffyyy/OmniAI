@@ -5,35 +5,46 @@ struct VoiceView: View {
   let session: Session
   @Environment(\.dismiss) private var dismiss
   @State private var voice = LiveVoice()
+  @State private var offline = true
   @State private var key = ""
   @State private var consent = false
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(spacing: 20) {
-          Glyph(symbol: voice.muted ? "mic.slash.fill" : "waveform", size: 84)
-          Text("Gemini Live").font(.largeTitle.bold())
-          Text(VoiceWire.model).font(.footnote.monospaced())
-          Text(voice.status).font(.headline).accessibilityIdentifier("voiceStatus")
-          if voice.running {
-            if voice.ready {
-              Button(voice.muted ? "Unmute microphone" : "Mute microphone") { voice.toggle() }
-                .buttonStyle(PrimaryAction())
-              Button("Interrupt playback") { voice.interrupt() }.buttonStyle(.bordered)
-            }
-            Button("End session", role: .destructive) { voice.stop() }.buttonStyle(.bordered)
+          Picker("Voice mode", selection: $offline) {
+            Text("On device").tag(true)
+            Text("Gemini Live").tag(false)
+          }.pickerStyle(.segmented)
+            .onChange(of: offline) { _, _ in end() }
+          if offline {
+            OfflineVoicePanel(session: session)
           } else {
-            Text(
-              "Google receives your microphone audio and may retain it. AI replies play aloud. No transcript is saved in OmniAI. Use headphones for privacy."
-            ).foregroundStyle(Ink.detail)
-            if session.canUseCloud {
-              SecureField("Gemini key or leave blank for saved key", text: $key).privacySensitive()
-                .textFieldStyle(.roundedBorder)
-              Button("Start live voice") { consent = true }.buttonStyle(PrimaryAction())
+            Glyph(symbol: voice.muted ? "mic.slash.fill" : "waveform", size: 84)
+            Text("Gemini Live").font(.largeTitle.bold())
+            Text(VoiceWire.model).font(.footnote.monospaced())
+            Text(voice.status).font(.headline).accessibilityIdentifier("voiceStatus")
+            if voice.running {
+              if voice.ready {
+                Button(voice.muted ? "Unmute microphone" : "Mute microphone") { voice.toggle() }
+                  .buttonStyle(PrimaryAction())
+                Button("Interrupt playback") { voice.interrupt() }.buttonStyle(.bordered)
+              }
+              Button("End session", role: .destructive) { voice.stop() }.buttonStyle(.bordered)
             } else {
               Text(
-                "Offline Only blocks cloud voice. Local conversation needs an on-device model and is unavailable."
-              ).font(.callout)
+                "Google receives your microphone audio and may retain it. AI replies play aloud. No transcript is saved in OmniAI. Use headphones for privacy."
+              ).foregroundStyle(Ink.detail)
+              if session.canUseCloud {
+                SecureField("Gemini key or leave blank for saved key", text: $key)
+                  .privacySensitive()
+                  .textFieldStyle(.roundedBorder)
+                Button("Start live voice") { consent = true }.buttonStyle(PrimaryAction())
+              } else {
+                Text(
+                  "Cloud voice is off. Select On device to check local availability."
+                ).font(.callout)
+              }
             }
           }
         }.padding(24).multilineTextAlignment(.center)

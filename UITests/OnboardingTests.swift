@@ -70,6 +70,11 @@ final class OnboardingTests: XCTestCase {
     let tabs = app.tabBars.firstMatch
     XCTAssertTrue(tabs.waitForExistence(timeout: 15))
     capture("Chat", app)
+    tap(app.buttons["Live voice"])
+    XCTAssertTrue(app.staticTexts["offlineUnavailable"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.buttons["Start live voice"].exists)
+    capture("Offline voice", app)
+    tap(app.buttons["Done"])
     tap(tabs.buttons["Create"])
     capture("Create", app)
     for studio in ["Image", "Video", "Speech", "Sound Effects", "Music"] {
@@ -85,6 +90,12 @@ final class OnboardingTests: XCTestCase {
         tap(render)
         XCTAssertTrue(app.staticTexts["studioResult"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        let edit = app.buttons["Edit media"]
+        for _ in 0..<4 where !edit.isHittable { app.swipeUp() }
+        tap(edit)
+        XCTAssertTrue(app.navigationBars["Edit Sound Effects"].waitForExistence(timeout: 10))
+        capture("Audio editing", app)
+        tap(app.buttons["Done"])
       }
       tap(bar.buttons.firstMatch)
     }

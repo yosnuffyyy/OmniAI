@@ -6,6 +6,7 @@
       case generate(Studio, String, String)
       case poll(String)
       case download(String)
+      case sound(String, Int, Bool)
       case voice
     }
 
@@ -24,6 +25,17 @@
         provider = .openRouter
         path = "/api/v1/videos/" + id
         if case .download = action { path += "/content?index=0" }
+      case .sound(let prompt, let seconds, let loop):
+        guard (8...512).contains(key.utf8.count), key.utf8.allSatisfy({ (33...126).contains($0) }),
+          !key.lowercased().hasPrefix("sk-sp-"),
+          let url = URL(string: "https://api.elevenlabs.io/v1/sound-generation")
+        else { throw ChatIssue.key }
+        var request = URLRequest(url: url, timeoutInterval: 120)
+        request.httpMethod = "POST"
+        request.setValue(key, forHTTPHeaderField: "xi-api-key")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try SoundRequest.body(prompt, seconds: seconds, loop: loop)
+        return request
       case .voice:
         provider = .gemini
         path = "/v1beta/auth_tokens"
@@ -59,6 +71,7 @@
       let request = try request(action, key: key)
       let maximum: Int
       switch action {
+      case .sound: maximum = 2 * 1024 * 1024
       case .download: maximum = Studio.limit
       case .generate(let studio, _, _) where studio != .video: maximum = 24 * 1024 * 1024
       default: maximum = 128 * 1024
@@ -75,6 +88,9 @@
         guard ["video/mp4", "application/octet-stream"].contains(http.mimeType ?? "") else {
           throw MediaError.invalid
         }
+      } else if case .sound = action {
+        guard http.statusCode == 200, ["audio/mpeg", "audio/mp3"].contains(http.mimeType ?? "")
+        else { throw MediaError.invalid }
       } else if http.mimeType != "application/json" {
         throw MediaError.invalid
       }
@@ -89,6 +105,7 @@
       if case .generate(let studio, _, _) = action, studio != .video {
         return try studio.extract(data)
       }
+      if case .sound = action, !Studio.music.accepts(data) { throw MediaError.invalid }
       return data
     }
   }

@@ -23,3 +23,7 @@ The file layer supports encrypted attachments up to 16 MiB each. A native UUID b
 Use synthetic drafts. Enable storage, lock and cancel authentication. Verify denied access, successful biometric unlock, passcode fallback, backgrounding during unlock, device lock, relaunch, favorites, deletion, passcode changes and re-enrollment. Inspect the app switcher, file protection, backup contents, logs and temporary files. Exercise low storage and interrupted writes. Test passcode removal only on a dedicated test phone. Verify key and file cleanup after erase and reinstall.
 
 Automated file tests exercise round trips, changed ciphertext, rejected wrong keys, corruption and truncation. These tests do not establish hardware behavior. Provider credentials are separate Keychain items. Explicitly saved transcript copies follow Library storage rules. See [chat](CHAT.md).
+
+### Local editing
+
+Image adjustments run in memory. Native audio and movie codecs use a protected, backup-excluded working directory in the app temporary container. These transient copies are readable by the unlocked app and rely on iOS file protection. They are removed after processing with another cleanup on launch. Saved copies use a new encrypted attachment and preserve the original. No editor uploads or automatic exports. Verify cleanup after termination and device lock on hardware.

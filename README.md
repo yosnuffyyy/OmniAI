@@ -2,14 +2,15 @@
 
 **An open-source AI workspace for iPhone, built with SwiftUI.** [MIT license](LICENSE)
 
-OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Cloud text chat is available for testing with your own API key. Phase 4 adds experimental media and cloud voice. Local inference and coding agents remain in development.
+OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Cloud text chat is available for testing with your own API key. Phase 4 adds experimental media and cloud voice. Local text chat and coding agents remain in development.
 
 ### Try Create and Live voice
 
-- Open Create → Sound Effects for a local synthesizer. Choose a sound and duration. Draft text is only a title. Export a WAV or enable the encrypted Library to keep it.
+- Open Create → Sound Effects for a local synthesizer. Choose a sound and duration. Draft text is only a title. Export a WAV or enable the encrypted Library to keep it. Select [ElevenLabs AI](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) to generate 1–30 seconds of MP3 from text. This requires an ElevenLabs key entered for that request, cloud access, encrypted storage and approval. The provider may retain the prompt and audio.
+- From a preview or Library, choose Edit media to adjust an image, trim and fade audio, or trim and retime video. Compare before saving a separate encrypted copy or exporting outside the Library. Audio edits use WAV and video edits use MP4 up to 720p. The 16 MiB output limit applies.
 - For cloud generation, enable the encrypted Library and turn off Offline Only. Enter the matching key in the studio or use a saved provider key. Review the destination and possible charges before submitting. Gemini handles [images](https://ai.google.dev/gemini-api/docs/image-generation), [speech](https://ai.google.dev/gemini-api/docs/speech-generation) and [music clips](https://ai.google.dev/gemini-api/docs/music-generation).
 - [OpenRouter video](https://openrouter.ai/blog/video-generation-api/) uses Seedance. Open the Library entry to check status and download a completed clip. If an ID never arrives, check provider usage before retrying. Remote work can outlive the app. The app never automatically submits again.
-- Chat → Live voice uses [Gemini Live](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens). Your own Gemini key requests a single-use session token. Audio goes to Google. No local transcript or automatic reconnection. Session time is capped at five minutes. Fully local conversation is pending an installed inference runtime.
+- Chat → Live voice → Gemini Live uses [Gemini Live](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens). Your own Gemini key requests a single-use session token. Audio goes to Google. No local transcript or automatic reconnection. Session time is capped at five minutes. For On device mode, use an iOS 26 SDK build on an Apple Intelligence iPhone with [Apple’s on-device model](https://developer.apple.com/documentation/foundationmodels) downloaded and US English speech resources installed. Microphone and speech permissions are required. Recognition requires on-device processing. Listening pauses for inference and playback. Use Interrupt and listen to speak again early. No cloud fallback.
 
 These integrations need eligible accounts. CI uses synthetic inputs and does not verify paid provider output. Providers can read sent content. Exports leave Library protection.
 

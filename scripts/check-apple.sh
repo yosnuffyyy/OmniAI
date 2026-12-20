@@ -9,7 +9,7 @@ if [[ "${PHONE:-}" == compact && "${GITHUB_EVENT_NAME:-}" == push ]]; then
 fi
 swift test 2>&1 | tee "$logs/core"
 grep -Eq 'Test run with (2[5-9]|[3-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
-for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures modelDiscoveryAndManualEntry savedChatIdentity studioBoundaries jobRecovery offlineEffects voiceFrames mediaRequests; do
+for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures modelDiscoveryAndManualEntry savedChatIdentity studioBoundaries jobRecovery offlineEffects voiceFrames mediaRequests offlineVoiceGate editBoundaries effectRequestPolicy; do
   grep -Fq "$name() passed" "$logs/core"
 done
 if [[ "${OMNIAI_PUBLIC_CATALOG:-}" == 1 ]]; then
@@ -33,3 +33,5 @@ grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$logs/ui"
 grep -Eq 'Test Case .*testProtectedLibraryAndAttachments.* passed' "$logs/ui"
 grep -Eq 'Test Case .*testFirstLaunch.* passed' "$logs/ui"
 grep -Eq 'Test Case .*testChatLifecycle.* passed' "$logs/ui"
+grep -Eq 'Test Case .*testMediaEdits.* passed' "$logs/ui"
+grep -Eq 'Test Case .*testMovieEdit.* passed' "$logs/ui"

@@ -10,10 +10,15 @@ struct StudioControls: View {
   @State private var key = ""
   @State private var work: Task<Void, Never>?
   @State private var note = ""
-  @State private var preview: Data?
+  @State private var ai = false
+  @State private var loop = false
+  @State private var preview: (job: MediaJob, data: Data)?
   @State private var generation = UUID()
   private var option: String { choice.isEmpty ? studio.options[0] : choice }
-  private var local: Bool { studio == .effects }
+  private var local: Bool { studio == .effects && !ai }
+  private var destination: String {
+    ai ? "ElevenLabs" : studio.provider?.rawValue ?? "On this iPhone"
+  }
   private var vault: LibraryVault { session.vault }
   private var blocked: String? {
     if !local {
@@ -24,6 +29,8 @@ struct StudioControls: View {
       if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         return "Enter a prompt above."
       }
+      if ai && prompt.utf8.count > 450 { return "Shorten the sound description to 450 bytes." }
+      if ai && key.isEmpty { return "Enter your ElevenLabs key for this request." }
       if prompt.utf8.count > 4096 { return "Shorten the prompt to 4 KB." }
     }
     if vault.enabled && vault.shelf.entries.count >= DraftShelf.capacity {
@@ -33,15 +40,33 @@ struct StudioControls: View {
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Label(studio.provider?.rawValue ?? "On this iPhone", systemImage: local ? "iphone" : "cloud")
+      if studio == .effects {
+        Picker("Sound engine", selection: $ai) {
+          Text("On device").tag(false)
+          Text("ElevenLabs AI").tag(true)
+        }.pickerStyle(.segmented).disabled(work != nil)
+          .onChange(of: ai) { _, _ in
+            stop()
+            seconds = 2
+            note = ""
+          }
+      }
+      Label(destination, systemImage: local ? "iphone" : "cloud")
         .font(.headline)
-      Text(studio.model).font(.footnote.monospaced()).foregroundStyle(Ink.detail)
-      Picker(
-        studio == .speech ? "Voice" : local ? "Sound" : studio == .music ? "Style" : "Aspect ratio",
-        selection: Binding(get: { option }, set: { choice = $0 })
-      ) {
-        ForEach(studio.options, id: \.self) { Text($0).tag($0) }
-      }.pickerStyle(.menu).disabled(work != nil)
+      Text(ai ? SoundRequest.model : studio.model).font(.footnote.monospaced()).foregroundStyle(
+        Ink.detail)
+      if ai {
+        Stepper("Duration · \(seconds) s", value: $seconds, in: 1...30).disabled(work != nil)
+        Toggle("Seamless loop", isOn: $loop).disabled(work != nil)
+      } else {
+        Picker(
+          studio == .speech
+            ? "Voice" : local ? "Sound" : studio == .music ? "Style" : "Aspect ratio",
+          selection: Binding(get: { option }, set: { choice = $0 })
+        ) {
+          ForEach(studio.options, id: \.self) { Text($0).tag($0) }
+        }.pickerStyle(.menu).disabled(work != nil)
+      }
       if local {
         Stepper("Duration · \(seconds) s", value: $seconds, in: 1...8).disabled(work != nil)
         Text(
@@ -54,7 +79,9 @@ struct StudioControls: View {
         if studio == .music { Text("30-second clip").font(.footnote) }
         if studio == .speech { Text("AI-generated voice").font(.footnote) }
         if session.canUseCloud {
-          SecureField("API key or leave blank for saved key", text: $key).privacySensitive()
+          SecureField(
+            ai ? "One-use ElevenLabs API key" : "API key or leave blank for saved key", text: $key
+          ).privacySensitive()
             .textFieldStyle(.roundedBorder).disabled(work != nil)
         }
       }
@@ -70,16 +97,17 @@ struct StudioControls: View {
         if let blocked { Text(blocked).font(.footnote).foregroundStyle(Ink.detail) }
       }
       if !note.isEmpty { Text(note).font(.callout).accessibilityIdentifier("studioResult") }
-      if let preview { MediaPreview(studio: studio, data: preview).id(generation) }
+      if let preview { MediaPreview(job: preview.job, data: preview.data).id(generation) }
     }.padding().panel()
       .confirmationDialog(
-        "Send to \(studio.provider?.rawValue ?? "") · \(studio.model)?", isPresented: $confirm,
+        "Send to \(destination) · \(ai ? SoundRequest.model : studio.model)?",
+        isPresented: $confirm,
         titleVisibility: .visible
       ) {
         Button("Generate once · Charges may apply") { start() }
       } message: {
         Text(
-          "Your prompt and \(option) setting go to this provider and its model host. They can read the input and may retain it. Results save to your encrypted Library up to 16 MB. Stopping here may not stop billing."
+          "Your prompt and \(ai ? "\(seconds)s audio" : option) setting go to this provider and its model host. They can read the input and may retain it. Results save to your encrypted Library up to 16 MB. Stopping here may not stop billing."
         )
       }
       .onDisappear { stop() }
@@ -107,14 +135,21 @@ struct StudioControls: View {
     let supplied = key
     key = ""
     let duration = seconds
-    let setting = option
+    let setting = ai ? (loop ? "Loop" : "One shot") : option
+    let useAI = ai
+    let looping = loop
     let title = local ? "\(setting) · \(duration)s " + String(prompt.prefix(100)) : prompt
     work = Task {
       defer { if token == generation { work = nil } }
       do {
         let bytes: Data
         var job = MediaJob(studio: studio, option: setting, state: .saved)
-        if let provider = studio.provider {
+        if useAI {
+          job.aiSeconds = duration
+          try await session.authorizeChat()
+          try Task.checkCancellation()
+          bytes = try await MediaTransport.perform(.sound(title, duration, looping), key: supplied)
+        } else if let provider = studio.provider {
           let secret = try await mediaKey(provider, supplied: supplied)
           try await session.authorizeChat()
           try Task.checkCancellation()
@@ -141,7 +176,7 @@ struct StudioControls: View {
         guard token == generation, session.active else { return }
         if vault.enabled { _ = try await vault.record(job, prompt: title, data: bytes) }
         guard token == generation else { return }
-        preview = bytes
+        preview = (job, bytes)
         note = vault.enabled ? "Saved to encrypted Library." : "Sound ready."
       } catch {
         if token == generation { note = mediaMessage(error) }
@@ -186,11 +221,14 @@ struct SavedMedia: View {
   @State private var work: Task<Void, Never>?
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(job.studio.model).font(.headline)
+      Text(
+        job.edited == true
+          ? "Edited copy" : job.aiSeconds.map { "ElevenLabs · \($0) s" } ?? job.studio.model
+      ).font(.headline)
       Text(job.option + " · " + job.state.rawValue).foregroundStyle(Ink.detail)
       if job.state == .saved {
         if let bytes {
-          MediaPreview(studio: job.studio, data: bytes)
+          MediaPreview(job: job, data: bytes)
         } else {
           Button("Open preview") { run() }.disabled(work != nil)
         }

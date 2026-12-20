@@ -109,6 +109,24 @@ struct MediaJob: Codable, Equatable, Sendable {
   let option: String
   var remote: String?
   var state: State
+  var aiSeconds: Int?
+  var edited: Bool?
+  var editedCopy: Self {
+    var copy = self
+    copy.remote = nil
+    copy.edited = true
+    return copy
+  }
+  var fileType: String {
+    if edited == true && studio == .music { return "wav" }
+    if aiSeconds != nil && edited != true { return "mp3" }
+    return studio.fileType
+  }
+  func accepts(_ data: Data) -> Bool {
+    if fileType == "mp3" { return Studio.music.accepts(data) }
+    if fileType == "wav" { return Studio.speech.accepts(data) }
+    return studio.accepts(data)
+  }
   static func safe(_ value: String) -> Bool {
     (1...180).contains(value.utf8.count)
       && value.utf8.allSatisfy {
@@ -117,8 +135,12 @@ struct MediaJob: Codable, Equatable, Sendable {
       }
   }
   var valid: Bool {
+    if let aiSeconds {
+      return studio == .effects && (1...30).contains(aiSeconds)
+        && ["Loop", "One shot"].contains(option) && remote == nil && state == .saved
+    }
     guard studio.options.contains(option) else { return false }
-    if studio != .video { return remote == nil && state == .saved }
+    if edited == true || studio != .video { return remote == nil && state == .saved }
     if let remote { return Self.safe(remote) && state != .unknown }
     return state == .unknown
   }

@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct OmniAIApp: App {
+  init() { MediaRenderer.cleanAfterExit() }
   @AppStorage("appearance") private var appearance = Appearance.system
   @Environment(\.scenePhase) private var phase
   @State private var session = Session()
