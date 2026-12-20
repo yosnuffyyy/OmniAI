@@ -98,7 +98,7 @@ struct GetStartedView: View {
                 title: "Privacy setting encrypted",
                 detail: "Your choice was saved and read back from this iPhone’s Keychain.")
               Benefit(
-                title: session.offline ? "Offline Only is on" : "Cloud use allowed later",
+                title: session.offline ? "Offline Only is on" : "Cloud setup enabled",
                 detail: "No providers are connected. No model downloads have started.")
             }
           }
@@ -192,7 +192,7 @@ struct OfflineControl: View {
       Text(
         offline
           ? "Block cloud requests and downloads. Local drafting works without a model."
-          : "Allow future provider connections. This preview doesn’t send prompts or collect API keys."
+          : "Enable provider setup. Sending chat content requires confirmation and may cost money."
       )
       .font(.subheadline).foregroundStyle(Ink.detail)
     }

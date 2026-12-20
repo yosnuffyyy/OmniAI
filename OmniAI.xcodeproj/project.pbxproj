@@ -10,7 +10,7 @@
       buildPhases = (B10000000000000000000004);
       buildRules = ();
       dependencies = (B10000000000000000000008);
-      fileSystemSynchronizedGroups = (B10000000000000000000002, A10000000000000000000004);
+      fileSystemSynchronizedGroups = (B10000000000000000000002, A10000000000000000000004, D10000000000000000000001);
       name = OmniAIUITests;
       productName = OmniAIUITests;
       productReference = B10000000000000000000003;
@@ -52,10 +52,11 @@
     };
     A10000000000000000000002 = {
       isa = PBXGroup;
-      children = (B10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
+      children = (D10000000000000000000001, B10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
       sourceTree = "<group>";
     };
     A10000000000000000000003 = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+    D10000000000000000000001 = { isa = PBXFileSystemSynchronizedRootGroup; path = ChatServices; sourceTree = "<group>"; };
     A10000000000000000000004 = { isa = PBXFileSystemSynchronizedRootGroup; path = Core; sourceTree = "<group>"; };
     A10000000000000000000005 = {
       isa = PBXGroup;
@@ -75,7 +76,7 @@
       buildPhases = (A10000000000000000000008, A10000000000000000000009, C10000000000000000000001);
       buildRules = ();
       dependencies = ();
-      fileSystemSynchronizedGroups = (A10000000000000000000003, A10000000000000000000004);
+      fileSystemSynchronizedGroups = (A10000000000000000000003, A10000000000000000000004, D10000000000000000000001);
       name = OmniAI;
       productName = OmniAI;
       productReference = A10000000000000000000006;

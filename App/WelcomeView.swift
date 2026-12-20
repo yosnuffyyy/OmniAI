@@ -120,7 +120,7 @@ struct PrivacyDetails: View {
             "Library drafts are temporary by default. Enable encrypted storage in Settings to keep them on this iPhone. There is no end-to-end messaging."
           )
           Text(
-            "This build has no connected models. A future cloud provider would receive the content needed to answer and may retain it."
+            "Cloud providers receive your messages and completed turns over HTTPS. They can read and retain them. Chat is not end-to-end encrypted. Optional saved API keys use device-only Keychain storage."
           )
         }.listRowBackground(Ink.surface)
         Section("Source and MIT license") {

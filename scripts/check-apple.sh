@@ -5,8 +5,8 @@ xcodebuild -version
 swift --version
 logs=$(mktemp -d)
 swift test 2>&1 | tee "$logs/core"
-grep -Eq 'Test run with ([2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
-for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft; do
+grep -Eq 'Test run with (2[3-9]|[3-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
+for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures; do
   grep -Fq "$name() passed" "$logs/core"
 done
 args=(-project OmniAI.xcodeproj -scheme OmniAI)
@@ -26,3 +26,4 @@ xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device,arch=arm
 grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$logs/ui"
 grep -Eq 'Test Case .*testProtectedLibraryAndAttachments.* passed' "$logs/ui"
 grep -Eq 'Test Case .*testFirstLaunch.* passed' "$logs/ui"
+grep -Eq 'Test Case .*testChatLifecycle.* passed' "$logs/ui"

@@ -15,17 +15,23 @@ struct WorkspaceView: View {
   var body: some View {
     TabView(selection: $selected) {
       NavigationStack {
-        DraftEditor(kind: .chat, text: draft(.chat))
-          .navigationTitle("Chat").navigationBarTitleDisplayMode(.inline)
-          .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-              Button {
-                guide = true
-              } label: {
-                Label("Models", systemImage: "cpu").labelStyle(.titleAndIcon)
-              }
+        Group {
+          if session.chat.provider != nil {
+            ConversationView(session: session)
+          } else {
+            DraftEditor(kind: .chat, text: draft(.chat))
+          }
+        }
+        .navigationTitle("Chat").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button {
+              guide = true
+            } label: {
+              Label("Models", systemImage: "cpu").labelStyle(.titleAndIcon)
             }
           }
+        }
       }.tabItem { Label("Chat", systemImage: "bubble.left") }.tag(0)
       NavigationStack {
         Studios { kind in
@@ -45,12 +51,13 @@ struct WorkspaceView: View {
         {
           session.vault.change({ $0 = DraftShelf() }) {
             libraryID = UUID()
+            session.chat.clear()
             drafts = [:]
           }
         }.navigationTitle("Settings")
       }.tabItem { Label("Settings", systemImage: "gearshape") }.tag(4)
     }
-    .sheet(isPresented: $guide) { ModelGuide() }
+    .sheet(isPresented: $guide) { ModelGuide(session: session) }
     .sensoryFeedback(.selection, trigger: selected) { _, _ in effects.haptics }
   }
 

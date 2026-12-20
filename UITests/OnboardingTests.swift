@@ -48,6 +48,11 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["QwenCloud"].waitForExistence(timeout: 10) || app.buttons["QwenCloud"].exists)
     capture("Cloud guide", app)
+    tap(app.buttons["QwenCloud"])
+    XCTAssertTrue(app.navigationBars["QwenCloud"].waitForExistence(timeout: 10))
+    XCTAssertFalse(app.secureTextFields["providerKey"].exists)
+    capture("Provider restrictions", app)
+    tap(app.navigationBars["QwenCloud"].buttons.firstMatch)
     tap(app.buttons["closeGuide"])
     tap(app.buttons["Allow cloud later"])
     tap(app.buttons["Continue"])

@@ -4,11 +4,11 @@ $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Split-Path $PSScriptRoot)
 try {
     .local/bin/gitleaks git --redact .
-    foreach ($target in 'App','Core','UITests','Tests','tools','scripts','docs','Package.swift') {
+    foreach ($target in 'App','ChatServices','Core','UITests','Tests','tools','scripts','docs','Package.swift') {
         .local/bin/gitleaks dir --redact $target
     }
     .local/bin/trivy fs --disable-telemetry --offline-scan --scanners secret --skip-dirs .local --skip-dirs .agents --skip-dirs .build --exit-code 1 .
-    $files = @(Get-ChildItem Core,App -File -Recurse -Filter '*.swift' | ForEach-Object FullName)
+    $files = @(Get-ChildItem Core,App,ChatServices -File -Recurse -Filter '*.swift' | ForEach-Object FullName)
     if (!$files.Count) { throw 'No app or core sources found' }
     foreach ($file in $files) {
         $scan = .local/engine/semgrep-core -json_nodots -lang swift -rules tools/semgrep.yml $file | ConvertFrom-Json

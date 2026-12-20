@@ -18,14 +18,14 @@ struct SettingsView: View {
           Label {
             VStack(alignment: .leading, spacing: 3) {
               Text("Privacy Center")
-              Text(session.offline ? "Offline Only is on" : "Cloud use allowed later")
+              Text(session.offline ? "Offline Only is on" : "Cloud setup enabled")
                 .font(.subheadline).foregroundStyle(Ink.detail)
             }
           } icon: {
             Image(systemName: "hand.raised")
           }
           .accessibilityElement(children: .ignore).accessibilityLabel("Privacy Center")
-          .accessibilityValue(session.offline ? "Offline Only is on" : "Cloud use allowed later")
+          .accessibilityValue(session.offline ? "Offline Only is on" : "Cloud setup enabled")
         }
         Button {
           showModels = true
@@ -77,7 +77,10 @@ struct PrivacyCenter: View {
     Form {
       Section {
         OfflineControl(offline: $proposed)
-          .onChange(of: proposed) { _, _ in verified = false }
+          .onChange(of: proposed) { _, value in
+            verified = false
+            if value { session.chat.stop() }
+          }
         Button("Save privacy setting") {
           Task { verified = await session.persist(proposed) }
         }.accessibilityIdentifier("savePrivacy")
@@ -89,8 +92,10 @@ struct PrivacyCenter: View {
             detail: "Saved and verified in this iPhone’s Keychain.")
         }
         Label("No account or analytics", systemImage: "person.crop.circle")
-        Label("No connected providers", systemImage: "network")
-        Label("No stored API keys", systemImage: "key")
+        Label(session.chat.provider?.rawValue ?? "No active provider", systemImage: "network")
+        Text(
+          "Manage saved keys in Models → Cloud. Offline Only stops chat and clears the active conversation. Saved keys remain until removed."
+        )
         Button("Privacy & open source") { details = true }
       }.listRowBackground(Ink.surface)
     }.workspaceCanvas().disabled(session.saving)
@@ -104,13 +109,11 @@ struct PrivacyCenter: View {
 }
 
 struct ModelGuide: View {
+  var session: Session? = nil
   @Environment(\.dismiss) private var dismiss
   @State private var local = true
   @State private var search = ""
-  private let providers = [
-    "QwenCloud", "OpenAI", "Anthropic", "Google Gemini", "DeepSeek", "OpenRouter",
-    "Custom HTTPS endpoint",
-  ]
+  private var providers: [String] { Provider.allCases.map(\.rawValue) }
   var body: some View {
     NavigationStack {
       List {
@@ -135,31 +138,23 @@ struct ModelGuide: View {
         } else {
           Section {
             Text(
-              "Provider connections aren’t available yet. No keys are collected. Cloud requests may cost money."
+              session == nil
+                ? "Finish setup to connect. Cloud requests may cost money."
+                : "Use your own API key. Providers can read your messages and may charge for requests."
             )
             TextField("Filter providers", text: $search)
               .autocorrectionDisabled()
           }.listRowBackground(Ink.surface)
-          Section("Planned providers") {
+          Section("Chat providers") {
             let matches = providers.filter {
               search.isEmpty || $0.localizedCaseInsensitiveContains(search)
             }
             if matches.isEmpty { Text("No matching providers") }
             ForEach(matches, id: \.self) { provider in
               NavigationLink(provider) {
-                Form {
-                  Section("Before connecting") {
-                    Text(
-                      "Only send content you want this provider to process. Check the provider’s retention policy and pricing first."
-                    )
-                    if provider == "QwenCloud" {
-                      Text(
-                        "Token Plan and regular API billing are separate. A coding subscription does not establish general chat access."
-                      )
-                    }
-                    Text("Connection and model verification are pending.")
-                  }.listRowBackground(Ink.surface)
-                }.workspaceCanvas().navigationTitle(provider)
+                if let target = Provider(rawValue: provider) {
+                  ProviderSetup(target: target, session: session)
+                }
               }
             }
           }.listRowBackground(Ink.surface)

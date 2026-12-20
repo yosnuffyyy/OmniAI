@@ -10,11 +10,15 @@ struct OmniAIApp: App {
     WindowGroup {
       RootView(session: session)
         .environment(session.vault)
-        .onChange(of: phase) { _, next in if next == .background { session.vault.lock() } }
+        .onChange(of: phase, initial: true) { _, next in
+          session.active = next == .active
+          if next == .background { session.suspend() }
+        }
+        .onChange(of: session.vault.locked) { _, locked in if locked { session.chat.disconnect() } }
         .onReceive(
           NotificationCenter.default.publisher(
             for: UIApplication.protectedDataWillBecomeUnavailableNotification)
-        ) { _ in session.vault.lock() }
+        ) { _ in session.suspend() }
         .preferredColorScheme(appearance.scheme)
         .tint(Ink.accent)
         .overlay {
@@ -30,11 +34,32 @@ struct OmniAIApp: App {
 }
 
 @MainActor @Observable
-final class Session {
+final class Session: ChatPolicy {
   enum Stage { case loading, onboarding, workspace, failed }
   let vault = LibraryVault(store: VaultStore())
   private let preference = PrivacyPreference()
   private let gate = RequestGate()
+  let chat = LiveChat()
+  var active = false
+  var canUseCloud: Bool {
+    active && stage == .workspace && !offline && !saving && !vault.locked && !saveFailed
+  }
+
+  func suspend() {
+    active = false
+    chat.disconnect()
+    vault.lock()
+  }
+
+  func authorizeChat() async throws {
+    guard canUseCloud else { throw ChatIssue.blocked }
+    await gate.update(locked: vault.locked, offlineOnly: offline)
+    let route = CloudAccess(
+      destination: .regularAPI, credentialOrigin: .regularAPI,
+      eligibility: .authorized, cost: .userApproved)
+    try await gate.dispatch(.cloud(route)) { _ in }
+    guard canUseCloud else { throw ChatIssue.blocked }
+  }
   private(set) var stage = Stage.loading
   private(set) var offline = true
   private(set) var saving = false
@@ -55,6 +80,7 @@ final class Session {
 
   func persist(_ proposed: Bool) async -> Bool {
     guard !saving else { return false }
+    if proposed { chat.disconnect() } else { chat.stop() }
     saving = true
     defer { saving = false }
     do {
@@ -65,6 +91,7 @@ final class Session {
     } catch {
       await gate.update(locked: true, offlineOnly: true)
       offline = true
+      chat.disconnect()
       saveFailed = true
       return false
     }

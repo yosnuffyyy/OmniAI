@@ -2,7 +2,7 @@
 
 **An open-source AI workspace for iPhone, built with SwiftUI.** [MIT license](LICENSE)
 
-OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Live AI, generation, durable encrypted history and coding agents are still in development.
+OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Cloud text chat is available for testing with your own API key. Local inference, media generation and coding agents are still in development.
 
 ## Try the preview
 
@@ -15,7 +15,9 @@ Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator runn
 
 **Temporary by default.** On a passcode-protected iPhone, choose **Settings → Enable encrypted Library** to keep current and future Library entries. Unsaved editor text disappears on lock. Once enabled, the app locks in the background or via **Lock now**. Removing your passcode can make the Library unrecoverable. Read [storage and recovery](docs/STORAGE.md) before enabling. Use synthetic content during testing.
 
-The green encryption check refers only to the saved setting. The app requests device-only, unlocked Keychain storage and reads the value back. This preview has no cloud inference, analytics or chat history. The optional source link opens GitHub outside the app.
+The green encryption check refers only to the saved setting. The app requests device-only, unlocked Keychain storage and reads the value back. Chat is temporary unless you explicitly add a transcript to the Library. The optional source link opens GitHub outside the app.
+
+To use [cloud chat](docs/CHAT.md), turn off Offline Only in Privacy Center and save. Open Chat → Models → Cloud. Choose a provider and model, enter a regular API key and confirm the potentially billable verification prompt. Return to Chat after verification.
 
 Run `swift test` for portable tests or `bash scripts/check-apple.sh` for a Mac build. See the [Windows toolchain](docs/TOOLCHAIN.md), [dependency decisions](docs/DEPENDENCY_AUDIT.md) and [contributing guide](CONTRIBUTING.md).
 
