@@ -5,6 +5,7 @@ struct VoiceView: View {
   let session: Session
   @Environment(\.dismiss) private var dismiss
   @State private var voice = LiveVoice()
+  private var effects = Feedback()
   @State private var offline = true
   @State private var key = ""
   @State private var consent = false
@@ -16,11 +17,14 @@ struct VoiceView: View {
             Text("On device").tag(true)
             Text("Gemini Live").tag(false)
           }.pickerStyle(.segmented)
+            .sensoryFeedback(.selection, trigger: offline) { _, _ in effects.haptics }
             .onChange(of: offline) { _, _ in end() }
           if offline {
             OfflineVoicePanel(session: session)
           } else {
-            Glyph(symbol: voice.muted ? "mic.slash.fill" : "waveform", size: 84)
+            VoiceBeacon(
+              symbol: voice.ready && voice.muted ? "mic.slash.fill" : "waveform",
+              listening: voice.ready && !voice.muted)
             Text("Gemini Live").font(.largeTitle.bold())
             Text(VoiceWire.model).font(.footnote.monospaced())
             Text(voice.status).font(.headline).accessibilityIdentifier("voiceStatus")
@@ -47,8 +51,8 @@ struct VoiceView: View {
               }
             }
           }
-        }.padding(24).multilineTextAlignment(.center)
-      }.navigationTitle("Live voice").navigationBarTitleDisplayMode(.inline)
+        }.padding(24).multilineTextAlignment(.center).animation(effects.selection, value: offline)
+      }.background(Ink.canvas).navigationTitle("Live voice").navigationBarTitleDisplayMode(.inline)
         .toolbar {
           Button("Done") {
             end()

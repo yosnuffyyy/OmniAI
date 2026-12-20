@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MediaEditor: View {
+  private var effects = Feedback()
   let job: MediaJob
   let data: Data
   @Environment(Session.self) private var session
@@ -28,8 +29,11 @@ struct MediaEditor: View {
           MediaPreview(
             job: showEdit ? job.editedCopy : job, allowEditing: false,
             data: showEdit ? result ?? data : data
-          ).id(showEdit)
-          controls.disabled(task != nil)
+          ).id(showEdit).padding().panel().transition(.opacity)
+          VStack(alignment: .leading, spacing: 12) {
+            Label("Adjustments", systemImage: "slider.horizontal.3").font(.headline)
+            controls
+          }.padding().panel().disabled(task != nil)
           if task != nil {
             ProgressView("Rendering on device…")
           } else {
@@ -42,12 +46,22 @@ struct MediaEditor: View {
             Button("Save encrypted copy") { save(result) }.buttonStyle(PrimaryAction()).disabled(
               task != nil)
           }
-          if !message.isEmpty { Text(message).accessibilityIdentifier("editStatus") }
+          if !message.isEmpty {
+            Label(
+              message,
+              systemImage: saved || result != nil
+                ? "checkmark.circle.fill" : "exclamationmark.circle"
+            ).foregroundStyle(saved || result != nil ? Ink.success : Ink.danger)
+              .accessibilityIdentifier("editStatus")
+          }
           Text(
             "Edits run on this iPhone. The original stays unchanged. Audio edits export as WAV. Video edits export as MP4 up to 720p."
           ).font(.footnote).foregroundStyle(Ink.detail)
         }.padding()
-      }.navigationTitle("Edit " + job.studio.rawValue).navigationBarTitleDisplayMode(.inline)
+      }.background(Ink.canvas).animation(effects.step, value: result != nil).animation(
+        effects.selection, value: original
+      ).sensoryFeedback(.success, trigger: saved) { _, value in effects.haptics && value }
+        .navigationTitle("Edit " + job.studio.rawValue).navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Done") { dismiss() } }
     }
     .task {
@@ -85,14 +99,24 @@ struct MediaEditor: View {
           ForEach(peaks.indices, id: \.self) { index in
             let position = Double(index) / Double(peaks.count)
             Capsule().fill(
-              position >= plan.start && position < plan.end ? Ink.accent : Ink.detail.opacity(0.3)
+              position >= plan.start && position < plan.end
+                ? AnyShapeStyle(
+                  LinearGradient(
+                    colors: [Ink.lightEdge, Ink.accent], startPoint: .top, endPoint: .bottom))
+                : AnyShapeStyle(Ink.detail.opacity(0.3))
             )
             .frame(height: max(2, 64 * peaks[index]))
           }
-        }.frame(height: 68).accessibilityLabel("Original audio waveform")
+        }.frame(height: 68).padding(.horizontal, 10).background(
+          Ink.selection, in: RoundedRectangle(cornerRadius: 12)
+        ).transition(.opacity).animation(effects.step, value: peaks.isEmpty).accessibilityLabel(
+          "Original audio waveform")
       }
-      adjust("Start", $plan.start, 0...max(0.01, plan.end - 0.01))
-      adjust("End", $plan.end, min(0.99, plan.start + 0.01)...1)
+      adjust(
+        "Start", Binding(get: { plan.start }, set: { plan.start = min($0, plan.end - 0.01) }),
+        0...0.99)
+      adjust(
+        "End", Binding(get: { plan.end }, set: { plan.end = max($0, plan.start + 0.01) }), 0.01...1)
       if job.studio == .video {
         adjust("Speed", $plan.speed, 0.5...2)
         Toggle("Remove audio", isOn: $plan.muted)

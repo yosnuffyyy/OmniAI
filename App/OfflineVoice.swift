@@ -9,7 +9,7 @@ import SwiftUI
 struct OfflineVoicePanel: View {
   let session: Session
   var body: some View {
-    Glyph(symbol: "iphone", size: 72)
+
     Text("On-device voice").font(.title.bold())
     Text(
       "Speech recognition, Apple’s language model and spoken replies run on this iPhone. No cloud fallback or saved transcript."
@@ -25,9 +25,12 @@ struct OfflineVoicePanel: View {
     #endif
   }
   private var requirement: some View {
-    Text(
-      "Requires an iOS 26 build and an Apple Intelligence capable iPhone with a downloaded model and speech resources."
-    ).accessibilityIdentifier("offlineUnavailable")
+    VStack(spacing: 16) {
+      VoiceBeacon(symbol: "iphone", listening: false)
+      Text(
+        "Requires an iOS 26 build and an Apple Intelligence capable iPhone with a downloaded model and speech resources."
+      ).font(.callout).padding().panel().accessibilityIdentifier("offlineUnavailable")
+    }
   }
 }
 
@@ -38,6 +41,9 @@ struct OfflineVoicePanel: View {
     @State private var voice = DeviceConversation()
     @Environment(\.scenePhase) private var phase
     var body: some View {
+      VoiceBeacon(
+        symbol: voice.listening ? "waveform" : voice.running ? "sparkles" : "iphone",
+        listening: voice.listening)
       Text("Apple Intelligence · English (US)").font(.footnote)
       Text(voice.status).bold().accessibilityIdentifier("localStatus")
       if voice.running {
@@ -47,6 +53,8 @@ struct OfflineVoicePanel: View {
           Button("Interrupt and listen") { voice.interrupt(session) }.buttonStyle(PrimaryAction())
         }
         Button("End session", role: .destructive) { voice.stop() }.buttonStyle(.bordered)
+      } else if voice.checking {
+        ProgressView("Checking permissions…")
       } else if voice.eligible(session) {
         Button("Start offline voice") { voice.start(session) }.buttonStyle(PrimaryAction())
         Text("Allow microphone and speech access when asked. Listening pauses during replies.")
@@ -60,8 +68,11 @@ struct OfflineVoicePanel: View {
       if !voice.reply.isEmpty { Text(verbatim: voice.reply).privacySensitive() }
       Color.clear.frame(height: 1)
         .onDisappear { voice.stop() }
-        .onChange(of: phase) { _, value in if value != .active { voice.stop() } }
-        .onChange(of: session.active) { _, active in if !active { voice.stop() } }
+        .onChange(of: phase) { _, value in
+          if value == .background || (value != .active && !voice.checking) { voice.stop() }
+        }
+        .onChange(of: session.active) { _, active in if !active && !voice.checking { voice.stop() }
+        }
         .onChange(of: session.vault.locked) { _, locked in if locked { voice.stop() } }
         .onReceive(
           NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
@@ -107,6 +118,7 @@ struct OfflineVoicePanel: View {
     var status = "Microphone off"
     var listening = false
     var running = false
+    var checking = false
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let speaker = AVSpeechSynthesizer()
     private var installed: AVSpeechSynthesisVoice? {
@@ -136,7 +148,8 @@ struct OfflineVoicePanel: View {
     }
 
     func start(_ session: Session) {
-      guard !running, eligible(session) else { return }
+      guard !running, !checking, eligible(session) else { return }
+      checking = true
       owner = session
       let token = turn
       status = "Checking permissions…"
@@ -153,6 +166,12 @@ struct OfflineVoicePanel: View {
           }
         }
         guard token == turn else { return }
+        // A system permission prompt can briefly leave the scene inactive.
+        for _ in 0..<20 where !session.active && !Task.isCancelled {
+          try? await Task.sleep(for: .milliseconds(50))
+        }
+        guard token == turn, !Task.isCancelled else { return }
+        checking = false
         guard allowed, eligible(session) else {
           stop("Check Speech Recognition access and on-device resources.")
           return
@@ -247,7 +266,11 @@ struct OfflineVoicePanel: View {
       task = Task {
         do {
           let result = try await model.respond(to: prompt)
-          guard token == turn, !Task.isCancelled, eligible(owner) else { return }
+          guard token == turn, !Task.isCancelled else { return }
+          guard eligible(owner) else {
+            stop()
+            return
+          }
           reply = String(result.content.prefix(1600))
           let utterance = AVSpeechUtterance(string: reply)
           utterance.voice = voice
@@ -274,6 +297,7 @@ struct OfflineVoicePanel: View {
     func stop(_ text: String = "Microphone off") {
       turn = UUID()
       running = false
+      checking = false
       task?.cancel()
       task = nil
       timeout?.cancel()

@@ -160,7 +160,10 @@ final class CreationTests: XCTestCase {
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
       ])
     writer.add(input)
-    XCTAssertTrue(writer.startWriting())
+    guard writer.startWriting() else {
+      XCTFail("Cannot start fixture encoder: \(String(describing:writer.error))")
+      return
+    }
     writer.startSession(atSourceTime: .zero)
     var pixel: CVPixelBuffer?
     XCTAssertEqual(
@@ -169,12 +172,22 @@ final class CreationTests: XCTestCase {
     CVPixelBufferLockBaseAddress(frame, [])
     memset(try XCTUnwrap(CVPixelBufferGetBaseAddress(frame)), 0, CVPixelBufferGetDataSize(frame))
     CVPixelBufferUnlockBaseAddress(frame, [])
+    let deadline = ContinuousClock.now.advanced(by: .seconds(45))
     for i in 0..<12 {
-      for _ in 0..<200 where !input.isReadyForMoreMediaData {
-        try await Task.sleep(for: .milliseconds(10))
+      while !input.isReadyForMoreMediaData {
+        guard writer.status == .writing, ContinuousClock.now < deadline else {
+          XCTFail("Fixture encoder stalled at frame \(i): \(String(describing:writer.error))")
+          writer.cancelWriting()
+          return
+        }
+        try await Task.sleep(for: .milliseconds(20))
       }
-      XCTAssertTrue(
-        adaptor.append(frame, withPresentationTime: CMTime(value: Int64(i), timescale: 6)))
+      guard adaptor.append(frame, withPresentationTime: CMTime(value: Int64(i), timescale: 6))
+      else {
+        XCTFail("Cannot encode frame \(i): \(String(describing:writer.error))")
+        writer.cancelWriting()
+        return
+      }
     }
     writer.endSession(atSourceTime: CMTime(value: 2, timescale: 1))
     input.markAsFinished()

@@ -64,6 +64,9 @@ struct Studios<Destination: View>: View {
 
 /// Small vector illustrations for the two visual tools. No generated media.
 struct StudioArtwork: View {
+  private var effects = Feedback()
+  @State private var entered = false
+  private var expanded: Bool { entered || effects.reduced }
   let kind: DraftKind
   var body: some View {
     ZStack {
@@ -73,7 +76,9 @@ struct StudioArtwork: View {
           : [Color(red: 0.62, green: 0.43, blue: 0.96), Color(red: 0.19, green: 0.10, blue: 0.42)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
       if kind == .image {
-        Circle().fill(Color(red: 1, green: 0.89, blue: 0.88)).frame(width: 34).offset(x: 24, y: -16)
+        Circle().fill(Color(red: 1, green: 0.89, blue: 0.88)).frame(width: 34, height: 34).shadow(
+          color: .orange.opacity(0.45), radius: 14
+        ).offset(x: 24, y: expanded ? -16 : 22)
         Ridge(peak: 0.73).fill(.white.opacity(0.39))
         Ridge(peak: 0.28).fill(Color(red: 0.31, green: 0.18, blue: 0.58))
         Ridge(peak: 0.87).fill(Color(red: 0.18, green: 0.11, blue: 0.36)).offset(y: 18)
@@ -83,12 +88,14 @@ struct StudioArtwork: View {
             .white.opacity(0.15 + Double(i) * 0.11), lineWidth: 1.5
           )
           .frame(width: 65, height: 47)
-          .rotationEffect(.degrees(Double(i - 4) * 12))
-          .offset(x: CGFloat(i - 4) * 9 + 12, y: CGFloat(i - 4) * 3 + 5)
+          .rotationEffect(.degrees(Double(i - 4) * (expanded ? 12 : 0)))
+          .offset(x: CGFloat(i - 4) * (expanded ? 9 : 0) + 12, y: CGFloat(i - 4) * 3 + 5)
         }
         Image(systemName: "play.fill").font(.title3).foregroundStyle(.white).offset(x: 13, y: 5)
       }
-    }.clipped().accessibilityHidden(true)
+    }.clipped().accessibilityHidden(true).animation(
+      effects.reduced ? nil : .spring(duration: 0.65, bounce: 0.18), value: entered
+    ).onAppear { entered = true }
   }
 }
 

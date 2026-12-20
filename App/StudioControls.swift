@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct StudioControls: View {
+  private var effects = Feedback()
   let studio: Studio
   let prompt: String
   @Environment(Session.self) private var session
@@ -87,7 +88,7 @@ struct StudioControls: View {
       }
       if work != nil {
         HStack {
-          ProgressView()
+          ProgressView(local ? "Rendering…" : "Waiting for provider…")
           Button("Stop waiting", role: .cancel) { stop() }
         }
       } else {
@@ -99,6 +100,8 @@ struct StudioControls: View {
       if !note.isEmpty { Text(note).font(.callout).accessibilityIdentifier("studioResult") }
       if let preview { MediaPreview(job: preview.job, data: preview.data).id(generation) }
     }.padding().panel()
+      .animation(effects.step, value: preview != nil).animation(effects.selection, value: ai)
+      .sensoryFeedback(.success, trigger: preview != nil) { _, value in value && effects.haptics }
       .confirmationDialog(
         "Send to \(destination) · \(ai ? SoundRequest.model : studio.model)?",
         isPresented: $confirm,
