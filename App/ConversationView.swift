@@ -18,8 +18,11 @@ struct ConversationView: View {
         }
         Spacer()
         Menu {
-          Button("Save transcript to Library", systemImage: "books.vertical") { save() }
-            .disabled(chat.busy || chat.turns.isEmpty)
+          Button(
+            chat.savedID == nil ? "Save chat to Library" : "Update saved chat",
+            systemImage: "books.vertical"
+          ) { save() }
+          .disabled(chat.busy || chat.turns.isEmpty)
           Button("New chat", systemImage: "square.and.pencil") { reset = true }
           Button("Disconnect and clear chat", role: .destructive) { chat.disconnect() }
         } label: {
@@ -34,9 +37,11 @@ struct ConversationView: View {
             if chat.turns.isEmpty {
               OrbitMark(size: 76).frame(maxWidth: .infinity).padding(.top, 32)
               Text("Start a conversation").font(.title2.bold()).frame(maxWidth: .infinity)
-              Text("Temporary chat. Save a copy from the options menu before leaving the app.")
-                .foregroundStyle(Ink.detail).multilineTextAlignment(.center).frame(
-                  maxWidth: .infinity)
+              Text(
+                "Save or update from the options menu before leaving. New turns stay temporary until you save."
+              )
+              .foregroundStyle(Ink.detail).multilineTextAlignment(.center).frame(
+                maxWidth: .infinity)
             }
             ForEach(chat.turns) { turn in
               VStack(alignment: .leading, spacing: 12) {
@@ -51,7 +56,11 @@ struct ConversationView: View {
             }
             if let notice = chat.notice { Text(notice).font(.callout).foregroundStyle(Ink.detail) }
             if saved {
-              Label("Transcript added to Library", systemImage: "checkmark.circle").foregroundStyle(
+              Label(
+                session.vault.enabled
+                  ? "Saved to encrypted Library" : "Saved for this session only",
+                systemImage: "checkmark.circle"
+              ).foregroundStyle(
                 Ink.success)
             }
             Color.clear.frame(height: 1).id("end")
@@ -108,10 +117,17 @@ struct ConversationView: View {
 
   private func save() {
     var next = session.vault.shelf
-    guard next.add(chat.transcript, kind: .chat) else {
+    let thread = chat.threadID
+    let existing = next.entries.first(where: { $0.id == chat.savedID })?.id
+    guard let snapshot = chat.snapshot, let id = next.saveChat(snapshot, replacing: existing) else {
       chat.notice = "Check Library capacity and the 32 KB transcript limit."
       return
     }
-    session.vault.change({ $0 = next }, completed: { saved = true })
+    session.vault.change(
+      { $0 = next },
+      completed: {
+        chat.recorded(id, thread: thread)
+        saved = true
+      })
   }
 }

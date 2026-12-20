@@ -5,7 +5,7 @@ public struct ReplyBuffer: Sendable {
     fileprivate init() {}
   }
 
-  public enum State: Sendable {
+  public enum State: String, Codable, Sendable {
     case streaming, stopped, completed, failed, limitReached
   }
 

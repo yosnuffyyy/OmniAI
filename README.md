@@ -17,7 +17,7 @@ Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator runn
 
 The green encryption check refers only to the saved setting. The app requests device-only, unlocked Keychain storage and reads the value back. Chat is temporary unless you explicitly add a transcript to the Library. The optional source link opens GitHub outside the app.
 
-To use [cloud chat](docs/CHAT.md), turn off Offline Only in Privacy Center and save. Open Chat → Models → Cloud. Choose a provider and model, enter a regular API key and confirm the potentially billable verification prompt. Return to Chat after verification.
+To use [cloud chat](docs/CHAT.md), turn off Offline Only in Privacy Center and save. Open Chat → Models → Cloud. Choose a provider and enter a regular API key. Use **Find models with this key** or type a custom model ID. Confirm the potentially billable verification prompt. Return to Chat after verification. Choose **Save chat to Library** from chat options and **Resume chat** from the saved item. Update the saved chat before leaving to retain new turns.
 
 Run `swift test` for portable tests or `bash scripts/check-apple.sh` for a Mac build. See the [Windows toolchain](docs/TOOLCHAIN.md), [dependency decisions](docs/DEPENDENCY_AUDIT.md) and [contributing guide](CONTRIBUTING.md).
 

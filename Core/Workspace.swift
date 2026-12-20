@@ -10,11 +10,40 @@ public enum DraftKind: String, CaseIterable, Codable, Sendable {
   case json = "JSON"
 }
 
+struct SavedChat: Codable, Sendable {
+  struct Exchange: Codable, Sendable {
+    let question: String
+    let answer: String
+    let state: ReplyBuffer.State
+  }
+  let provider: Provider
+  let model: String
+  let exchanges: [Exchange]
+
+  var valid: Bool {
+    ModelCatalog.valid(model) && (1...20).contains(exchanges.count)
+      && exchanges.allSatisfy {
+        !$0.question.isEmpty && ($0.state != .completed || !$0.answer.isEmpty)
+      }
+      && transcript.utf8.count <= DraftShelf.byteLimit
+  }
+
+  var transcript: String {
+    (["\(provider.rawValue) · \(model)"]
+      + exchanges.map {
+        let status = $0.state == .completed ? "Assistant" : "Assistant (incomplete)"
+        return "You\n\($0.question)\n\n\(status)\n\($0.answer)"
+      }).joined(separator: "\n\n")
+  }
+}
+
 public struct Draft: Identifiable, Codable, Sendable {
   public let id: UUID
   public let kind: DraftKind
   public let text: String
   public fileprivate(set) var favorite = false
+  fileprivate(set) var conversation: SavedChat? = nil
+  var displayText: String { conversation?.transcript ?? text }
 }
 
 public struct DraftShelf: Sendable {
@@ -40,6 +69,7 @@ public struct DraftShelf: Sendable {
       Set(record.entries.map(\.id)).count == record.entries.count,
       record.entries.allSatisfy({
         $0.text.utf8.count <= Self.byteLimit
+          && ($0.conversation == nil || ($0.kind == .chat && $0.conversation?.valid == true))
           && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       })
     else { throw StorageError.invalid }
@@ -54,6 +84,27 @@ public struct DraftShelf: Sendable {
     return true
   }
 
+  mutating func saveChat(_ chat: SavedChat, replacing id: UUID?) -> UUID? {
+    guard chat.valid, let first = chat.exchanges.first else { return nil }
+    let title = String(first.question.prefix(64))
+    guard title.utf8.count <= DraftShelf.byteLimit,
+      !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { return nil }
+    if let id {
+      guard let index = entries.firstIndex(where: { $0.id == id }),
+        let previous = entries[index].conversation,
+        previous.provider == chat.provider, previous.model == chat.model
+      else { return nil }
+      entries[index] = Draft(
+        id: id, kind: .chat, text: title, favorite: entries[index].favorite, conversation: chat)
+      return id
+    }
+    guard entries.count < Self.capacity else { return nil }
+    let entry = Draft(id: UUID(), kind: .chat, text: title, conversation: chat)
+    entries.insert(entry, at: 0)
+    return entry.id
+  }
+
   public mutating func toggleFavorite(id: UUID) {
     guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
     entries[index].favorite.toggle()
@@ -65,7 +116,7 @@ public struct DraftShelf: Sendable {
     let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
     let results = entries.filter { draft in
       (kind == nil || kind == draft.kind) && (!favoritesOnly || draft.favorite)
-        && (query.isEmpty || draft.text.localizedCaseInsensitiveContains(query))
+        && (query.isEmpty || draft.displayText.localizedCaseInsensitiveContains(query))
     }
     return oldestFirst ? Array(results.reversed()) : results
   }

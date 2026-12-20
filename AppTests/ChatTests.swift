@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 
 @testable import OmniAI
@@ -11,11 +12,13 @@ import XCTest
 
 private actor SyntheticTransport: ChatTransport {
   private(set) var calls = 0
+  private(set) var lastMessages: [String] = []
   func stream(
     _ payload: ChatPayload, provider: Provider, key: String,
     receive: @Sendable (String) async throws -> Void
   ) async throws {
     calls += 1
+    lastMessages = payload.messages.map(\.content)
     if key == "synthetic-denied" { throw ChatIssue.denied }
     if payload.messages.last?.content == "pause" {
       try await receive("Partial")
@@ -76,6 +79,29 @@ final class ChatTests: XCTestCase {
     await pending?.value
     XCTAssertTrue(chat.turns.last?.answer.state == .stopped)
     XCTAssertEqual(chat.turns.last?.answer.text, "Partial")
+    let snapshot = try XCTUnwrap(chat.snapshot)
+    var shelf = DraftShelf()
+    XCTAssertNotNil(shelf.saveChat(snapshot, replacing: nil))
+    let file = VaultFile(
+      file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    defer { try? FileManager.default.removeItem(at: file.file) }
+    let root = SymmetricKey(size: .bits256)
+    try file.write(shelf, key: root)
+    let recovered = try XCTUnwrap(file.read(key: root).entries.first)
+    chat.disconnect()
+    XCTAssertFalse(chat.resume(recovered))
+    chat.connect(.deepSeek, model: model, supplied: nil, remember: false, session: policy)
+    await chat.operation?.value
+    let before = await transport.calls
+    XCTAssertTrue(chat.resume(recovered))
+    let after = await transport.calls
+    XCTAssertEqual(before, after)
+    XCTAssertEqual(chat.turns.count, 2)
+    XCTAssertTrue(chat.turns.last?.answer.state == .stopped)
+    XCTAssertTrue(chat.send("continue", session: policy))
+    await chat.operation?.value
+    let context = await transport.lastMessages
+    XCTAssertEqual(context, ["example", "Hello world", "continue"])
     policy.canUseCloud = false
     XCTAssertFalse(chat.send("blocked", session: policy))
     chat.remove(.deepSeek)

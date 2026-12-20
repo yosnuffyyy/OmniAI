@@ -146,7 +146,11 @@ final class OnboardingTests: XCTestCase {
     tap(app.buttons["Cloud"])
     tap(app.buttons["OpenAI"])
     XCTAssertTrue(app.secureTextFields["providerKey"].firstMatch.waitForExistence(timeout: 12))
+    XCTAssertTrue(app.textFields["customModel"].firstMatch.waitForExistence(timeout: 10))
     capture("Provider setup", app)
+    tap(app.buttons["Browse model IDs"])
+    tap(app.buttons["closeCatalog"])
+    XCTAssertTrue(app.textFields["customModel"].firstMatch.waitForExistence(timeout: 10))
     app.terminate()
     app.launchArguments = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",

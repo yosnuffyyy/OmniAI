@@ -16,9 +16,9 @@ The two hosted documentation and design connections, Context7 and Figma, still r
 | Appearance, reduced app motion and haptics | Standard preferences | Across launches. No draft data. |
 | Library drafts and favorites | Temporary by default, opt-in [encrypted file](STORAGE.md) with device-only Keychain key | Up to 32 entries, each limited to 32 KiB. No cloud recovery. |
 | Editor text and Library search | In-process state | Lost on app lock or process exit. |
-| Model directory | Bundled provider names | Static model choices. A successful stream verifies a selection. |
+| Model directory | Bundled provider names | Editable IDs, example choices and optional provider-specific catalog lookup. A successful stream verifies a selection. |
 | Provider keys | Memory or optional device-only Keychain by endpoint | Disconnect clears memory. Remove saved keys separately. |
-| Messages | Confirmed provider over HTTPS | Temporary client session. Optional transcript copies follow Library policy. Provider retention varies. |
+| Messages | Confirmed provider over HTTPS | Temporary client session. Explicitly saved structured chats follow Library policy and can resume with the original model and provider. Provider retention varies. |
 | Source and license links | Explicit external navigation in Settings when Offline Only is off | No prompts or app data included in the URL. |
 | Test evidence | GitHub Actions artifacts | Synthetic simulator data. Attachments expire after seven days. Never run this workflow with private inputs. |
 

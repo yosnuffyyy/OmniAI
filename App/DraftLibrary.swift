@@ -2,6 +2,8 @@ import SwiftUI
 
 struct DraftLibrary: View {
   @Binding var shelf: DraftShelf
+  let session: Session
+  let openChat: () -> Void
   @Environment(LibraryVault.self) private var vault
   @State private var search = ""
   @State private var kind: DraftKind?
@@ -19,13 +21,14 @@ struct DraftLibrary: View {
         Section {
           ForEach(entries) { entry in
             NavigationLink {
-              DraftDetail(shelf: $shelf, id: entry.id)
+              DraftDetail(shelf: $shelf, id: entry.id, session: session, openChat: openChat)
             } label: {
               HStack(spacing: 12) {
                 Glyph(symbol: entry.kind.symbol)
                 VStack(alignment: .leading, spacing: 4) {
                   Text(verbatim: entry.text).lineLimit(2)
-                  Text(entry.kind.rawValue).font(.caption).foregroundStyle(Ink.detail)
+                  Text(entry.conversation?.model ?? entry.kind.rawValue).font(.caption)
+                    .foregroundStyle(Ink.detail)
                 }
                 if entry.favorite {
                   Spacer()
@@ -116,11 +119,49 @@ struct DraftLibrary: View {
 private struct DraftDetail: View {
   @Binding var shelf: DraftShelf
   let id: UUID
+  let session: Session
+  let openChat: () -> Void
+  @State private var connect = false
+  @State private var resume = false
 
   var body: some View {
     if let item = shelf.entries.first(where: { $0.id == id }) {
       ScrollView {
-        Text(verbatim: item.text)
+        if let history = item.conversation {
+          if session.chat.provider == history.provider && session.chat.model == history.model {
+            Button("Resume chat") { resume = true }.buttonStyle(PrimaryAction()).padding(
+              .horizontal
+            )
+            .disabled(session.chat.busy || !session.canUseCloud)
+            .confirmationDialog(
+              "Replace the active chat?", isPresented: $resume, titleVisibility: .visible
+            ) {
+              Button("Resume saved chat") {
+                if session.canUseCloud && session.chat.resume(item) { openChat() }
+              }
+            } message: {
+              Text(
+                "Unsaved turns in the active chat will be lost. Nothing is sent until you confirm a new message."
+              )
+            }
+          } else if session.offline {
+            Text("Turn off Offline Only in Privacy Center to resume online.").font(.footnote)
+              .padding()
+          } else {
+            Button("Connect to resume") { connect = true }.buttonStyle(PrimaryAction()).padding(
+              .horizontal
+            )
+            .sheet(isPresented: $connect) {
+              NavigationStack {
+                ProviderSetup(
+                  target: history.provider, session: session, preferredModel: history.model
+                )
+                .toolbar { Button("Done") { connect = false } }
+              }
+            }
+          }
+        }
+        Text(verbatim: item.displayText)
           .font(item.kind == .json ? .system(.body, design: .monospaced) : .body)
           .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
           .padding(Ink.edge)

@@ -30,13 +30,44 @@ final class LiveChat {
   private var generation = UUID()
   private(set) var provider: Provider?
   private(set) var model = ""
+  private(set) var threadID = UUID()
+  private(set) var savedID: UUID?
   private(set) var turns: [Turn] = []
   private(set) var verifying = false
+  private(set) var discovering = false
   var notice: String?
   var busy: Bool { operation != nil }
-  var transcript: String {
-    ([model] + turns.map { "You\n\($0.question)\n\n\($0.label)\n\($0.answer.text)" }).joined(
-      separator: "\n\n")
+  var snapshot: SavedChat? {
+    guard let provider, !turns.isEmpty else { return nil }
+    return SavedChat(
+      provider: provider, model: model,
+      exchanges: turns.map {
+        SavedChat.Exchange(question: $0.question, answer: $0.answer.text, state: $0.answer.state)
+      })
+  }
+
+  func recorded(_ id: UUID, thread: UUID) {
+    if thread == threadID { savedID = id }
+  }
+
+  func resume(_ item: Draft) -> Bool {
+    guard !busy, let history = item.conversation, history.valid, history.provider == provider,
+      history.model == model, secret != nil
+    else { return false }
+    clear()
+    turns = history.exchanges.map { exchange in
+      var turn = Turn(question: exchange.question)
+      let token = turn.answer.token
+      turn.answer.receive(.text(exchange.answer), for: token)
+      switch exchange.state {
+      case .completed: turn.answer.receive(.finish, for: token)
+      case .failed, .limitReached: turn.answer.receive(.failure, for: token)
+      case .streaming, .stopped: turn.answer.receive(.stop, for: token)
+      }
+      return turn
+    }
+    savedID = item.id
+    return true
   }
 
   init(transport: any ChatTransport = CompatibleTransport(), keys: ProviderKeys = ProviderKeys()) {
@@ -49,6 +80,7 @@ final class LiveChat {
     operation?.cancel()
     operation = nil
     verifying = false
+    discovering = false
     if let i = turns.indices.last, turns[i].answer.state == .streaming {
       let token = turns[i].answer.token
       turns[i].answer.receive(.stop, for: token)
@@ -58,6 +90,8 @@ final class LiveChat {
   func clear() {
     stop()
     turns = []
+    threadID = UUID()
+    savedID = nil
     notice = nil
   }
 
@@ -84,6 +118,37 @@ final class LiveChat {
   private func ensure(_ id: UUID, _ session: any ChatPolicy) throws {
     try Task.checkCancellation()
     guard id == generation, session.canUseCloud else { throw ChatIssue.blocked }
+  }
+
+  func discover(
+    _ target: Provider, supplied: String?, session: any ChatPolicy,
+    deliver: @escaping @MainActor ([String]) -> Void
+  ) {
+    guard !busy, session.canUseCloud else { return }
+    let id = generation
+    discovering = true
+    notice = nil
+    operation = Task {
+      defer {
+        if generation == id {
+          operation = nil
+          discovering = false
+        }
+      }
+      do {
+        try await session.authorizeChat()
+        try ensure(id, session)
+        let key: String
+        if let supplied { key = supplied } else { key = try await keys.read(target) }
+        try ensure(id, session)
+        let items = try await CompatibleTransport.discover(target, key: key)
+        try ensure(id, session)
+        guard !items.isEmpty else { throw ChatIssue.catalog }
+        deliver(items)
+      } catch {
+        if generation == id { notice = (error as? ChatIssue ?? .transport).rawValue }
+      }
+    }
   }
 
   // Called only from a per-request confirmation. API key input never enters the transcript.
@@ -119,6 +184,8 @@ final class LiveChat {
         if remember && supplied != nil { try await keys.save(key, for: target) }
         try ensure(id, session)
         turns = []
+        threadID = UUID()
+        savedID = nil
         provider = target
         model = name
         secret = key

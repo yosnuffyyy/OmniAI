@@ -17,7 +17,7 @@ struct WorkspaceView: View {
       NavigationStack {
         Group {
           if session.chat.provider != nil {
-            ConversationView(session: session)
+            ConversationView(session: session).id(session.chat.threadID)
           } else {
             DraftEditor(kind: .chat, text: draft(.chat))
           }
@@ -44,7 +44,8 @@ struct WorkspaceView: View {
           .navigationBarTitleDisplayMode(.inline)
       }.tabItem { Label("OmniCode", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(2)
       NavigationStack {
-        DraftLibrary(shelf: shelf).navigationTitle("Library")
+        DraftLibrary(shelf: shelf, session: session, openChat: { selected = 0 }).navigationTitle(
+          "Library")
       }.id(libraryID).tabItem { Label("Library", systemImage: "books.vertical") }.tag(3)
       NavigationStack {
         SettingsView(session: session, count: session.vault.shelf.entries.count, showModels: $guide)

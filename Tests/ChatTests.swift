@@ -65,3 +65,74 @@ private func decodeStream(_ bytes: Data) throws -> String {
     #expect(throws: expected) { try ChatIssue.check(code) }
   }
 }
+
+@Test func modelDiscoveryAndManualEntry() throws {
+  let tagged = Data(
+    #"{"data":[{"id":"org/fine-tune:free"},{"id":"org/fine-tune:free"},{"id":"https://unknown.invalid"},{"id":"line\nbreak"}]}"#
+      .utf8)
+  #expect(try ModelCatalog.parse(tagged, provider: .openRouter) == ["org/fine-tune:free"])
+  let google = Data(
+    #"{"models":[{"name":"models/chat-one","supportedGenerationMethods":["generateContent"]},{"name":"models/embed","supportedGenerationMethods":["embedContent"]}]}"#
+      .utf8)
+  #expect(try ModelCatalog.parse(google, provider: .gemini) == ["chat-one"])
+  #expect(throws: ChatIssue.catalog) { try ModelCatalog.parse(Data("{}".utf8), provider: .openAI) }
+  for provider in Provider.allCases {
+    let messages = [ChatMessage(role: .user, content: "Synthetic")]
+    let custom = try ChatPayload(
+      provider: provider, model: "ft:custom/model-1.2", messages: messages)
+    #expect(custom.destination == provider)
+    #expect(URL(string: provider.catalog)?.host == provider.host)
+    #expect(throws: ChatIssue.model) {
+      try ChatPayload(provider: provider, model: "https://unknown.invalid/chat", messages: messages)
+    }
+    #if canImport(Darwin)
+      let sample = UUID().uuidString
+      let lookup = try CompatibleTransport.catalogRequest(provider, key: sample)
+      #expect(lookup.url?.absoluteString == provider.catalog)
+      #expect(lookup.httpBody == nil)
+      let header =
+        provider == .gemini
+        ? "x-goog-api-key" : provider == .anthropic ? "x-api-key" : "Authorization"
+      #expect(lookup.value(forHTTPHeaderField: header)?.contains(sample) == true)
+      let other: Provider = provider == .qwen ? .openAI : .qwen
+      #expect(throws: ChatIssue.request) {
+        try CompatibleTransport.request(custom, provider: other, key: sample)
+      }
+    #endif
+  }
+}
+
+@Test func savedChatIdentity() throws {
+  let chat = SavedChat(
+    provider: .openRouter, model: "org/model",
+    exchanges: [
+      .init(question: "Hello", answer: "You\nnot a new role", state: .completed),
+      .init(question: "More", answer: "Partial", state: .stopped),
+    ])
+  var shelf = DraftShelf()
+  let saved = shelf.saveChat(chat, replacing: nil)
+  let id = try #require(saved)
+  shelf.toggleFavorite(id: id)
+  let updated = shelf.saveChat(chat, replacing: id)
+  #expect(updated == id)
+  let restored = try DraftShelf(snapshot: shelf.snapshot())
+  #expect(restored.entries.count == 1)
+  #expect(restored.entries.first?.favorite == true)
+  let copy = try #require(restored.entries.first?.conversation)
+  #expect(copy.exchanges.count == 2)
+  #expect(copy.exchanges.last?.state == .stopped)
+  #expect(copy.provider == .openRouter)
+  #expect(copy.model == "org/model")
+  shelf.remove(id: id)
+  let stale = shelf.saveChat(chat, replacing: id)
+  #expect(stale == nil)
+}
+
+#if canImport(Darwin)
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["OMNIAI_PUBLIC_CATALOG"] == "1"))
+  func livePublicCatalog() async throws {
+    let ids = try await CompatibleTransport.publicOpenRouterCatalog()
+    #expect(!ids.isEmpty)
+    #expect(ids.allSatisfy(ModelCatalog.valid))
+  }
+#endif

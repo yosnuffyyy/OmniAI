@@ -4,11 +4,17 @@ cd "$(dirname "$0")/.."
 xcodebuild -version
 swift --version
 logs=$(mktemp -d)
+if [[ "${PHONE:-}" == compact && "${GITHUB_EVENT_NAME:-}" == push ]]; then
+  export OMNIAI_PUBLIC_CATALOG=1
+fi
 swift test 2>&1 | tee "$logs/core"
-grep -Eq 'Test run with (2[3-9]|[3-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
-for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures; do
+grep -Eq 'Test run with (2[5-9]|[3-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
+for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures modelDiscoveryAndManualEntry savedChatIdentity; do
   grep -Fq "$name() passed" "$logs/core"
 done
+if [[ "${OMNIAI_PUBLIC_CATALOG:-}" == 1 ]]; then
+  grep -Fq "livePublicCatalog() passed" "$logs/core"
+fi
 args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi
