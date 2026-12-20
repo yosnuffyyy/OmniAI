@@ -1,6 +1,9 @@
 #include "OmniWASI.h"
 #include "wasm_export.h"
 #include <pthread.h>
+#ifdef OMNI_TEST_PROBE
+#include <stdio.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include "guest.inc"
@@ -83,12 +86,19 @@ static int32_t run(int python, const uint8_t *request, uint32_t size, uint8_t *o
                 wasm_runtime_set_instruction_count_limit(env,python ? 120000000 : 24000000);
                 if (fn && wasm_runtime_call_wasm(env,fn,0,argv) && !io.available)
                     status = (int32_t)io.written;
+#ifdef OMNI_TEST_PROBE
+                if (status < 0 && wasm_runtime_get_exception(guest))
+                    fprintf(stderr,"Guest stopped: %s\n",wasm_runtime_get_exception(guest));
+#endif
                 wasm_runtime_destroy_exec_env(env);
             }
             wasm_runtime_deinstantiate(guest);
         }
         wasm_runtime_unload(module);
     }
+#ifdef OMNI_TEST_PROBE
+    if (status < 0 && error[0]) fprintf(stderr,"WAMR: %s\n",error);
+#endif
     wasm_runtime_destroy();
 done:
     free(image);

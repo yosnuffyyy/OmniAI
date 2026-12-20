@@ -8,7 +8,7 @@ curl --fail --location --retry 3 --silent --show-error "https://codeload.github.
 echo "b88e781ec4b27fc568de0f758a87dd1be13e8b275efaa32bcf9d5046493dc9e7  $dir/source.tgz" | shasum -a 256 -c -
 tar -xzf "$dir/source.tgz" --strip-components=1 -C "$dir/upstream" "wasm-micro-runtime-$pin/core" "wasm-micro-runtime-$pin/build-scripts"
 echo "e914fc66ff1672c76c6dd910a6773e784a9589594d98628d1a643a2f7e60fb43  RuntimeB/filter.wasm" | shasum -a 256 -c -
-echo "45e0f228bbb33a4e9c1fb77d95a5339c0f06e0543a5b6b757e163a1643372142  RuntimeB/python.wasm" | shasum -a 256 -c -
+echo "eb63c90651aaad1d8d36a88759ce9b1521033df8cbf739ad23dd1a08f0df8166  RuntimeB/python.wasm" | shasum -a 256 -c -
 python3 - > "$dir/guest.inc" <<'PY'
 import pathlib
 for name, filename in [('guest','filter'), ('python','python')]:

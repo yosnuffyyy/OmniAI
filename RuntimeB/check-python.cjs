@@ -7,10 +7,10 @@ assert.deepEqual(WebAssembly.Module.imports(guest).map(i=>[i.module,i.name,i.kin
 function invoke(src, mask=0) {
   const request = Buffer.concat([Buffer.from([mask]), Buffer.from(src)]);
   if (process.argv[2]) {
-    const {stdout,status,error} = require("node:child_process").spawnSync(
+    const {stdout,stderr,status,error} = require("node:child_process").spawnSync(
       process.argv[2],["python"],{input:request,timeout:8000});
     assert.ifError(error);
-    assert.equal(status,0);
+    assert.equal(status,0,stderr.toString());
     return [stdout[0],stdout.subarray(1).toString()];
   }
   let reply;
@@ -45,10 +45,11 @@ for(const src of ["import omnistats","import os","import socket","open('sample.t
 console.log("Guest imports, output, bundled packages and denied access passed.");
 if (process.argv[2]) {
   const result = require("node:child_process").spawnSync(process.argv[2],["python"],{
-    input:Buffer.from("\x00while True: pass"),timeout:8000
+    input:Buffer.from("\x00while True:\n    pass"),timeout:8000
   });
   assert.ifError(result.error);
-  assert.equal(result.status,1);
+  assert.equal(result.status,1,result.stderr.toString());
+  assert.match(result.stderr.toString(), /instruction limit exceeded/);
   assert.deepEqual(invoke("print(42)"),[0,"42\n"]);
   console.log("Instruction cap and clean restart passed.");
 }
