@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import OmniAI
+
 @MainActor private final class TestPolicy: ChatPolicy {
   var canUseCloud = false
   func authorizeChat() async throws {
@@ -14,6 +16,7 @@ private actor SyntheticTransport: ChatTransport {
     receive: @Sendable (String) async throws -> Void
   ) async throws {
     calls += 1
+    if key == "synthetic-denied" { throw ChatIssue.denied }
     if payload.messages.last?.content == "pause" {
       try await receive("Partial")
       try await Task.sleep(for: .seconds(20))
@@ -28,7 +31,8 @@ final class ChatTests: XCTestCase {
   @MainActor func testChatLifecycle() async throws {
     let policy = TestPolicy()
     let transport = SyntheticTransport()
-    let chat = LiveChat(transport: transport)
+    let keys = ProviderKeys(service: "OmniAI.Test." + UUID().uuidString)
+    let chat = LiveChat(transport: transport, keys: keys)
     let model = try XCTUnwrap(Provider.deepSeek.models.first)
     let first = UUID().uuidString
     let second = UUID().uuidString
@@ -37,8 +41,7 @@ final class ChatTests: XCTestCase {
     let calls = await transport.calls
     XCTAssertEqual(calls, 0)
     policy.canUseCloud = true
-    let keys = ProviderKeys()
-    try await keys.remove(.deepSeek)
+
     for value in [first, second] {
       chat.connect(.deepSeek, model: model, supplied: value, remember: true, session: policy)
       await chat.operation?.value
@@ -46,6 +49,16 @@ final class ChatTests: XCTestCase {
       let stored = try await keys.read(.deepSeek)
       XCTAssertTrue(stored == value)
     }
+    chat.connect(
+      .deepSeek, model: model, supplied: "synthetic-denied", remember: true, session: policy)
+    await chat.operation?.value
+    XCTAssertEqual(chat.notice, ChatIssue.denied.rawValue)
+    let preserved = try await keys.read(.deepSeek)
+    XCTAssertTrue(preserved == second)
+    do {
+      _ = try await keys.read(.openAI)
+      XCTFail("Credential scope mismatch")
+    } catch ChatIssue.key {}
     chat.disconnect()
     chat.connect(.deepSeek, model: model, supplied: nil, remember: false, session: policy)
     await chat.operation?.value

@@ -2,10 +2,12 @@ import Foundation
 import Security
 
 actor ProviderKeys {
+  private let service: String
+  init(service: String = "OmniAI.Chat.v1") { self.service = service }
   private func identity(_ provider: Provider) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: "OmniAI.Chat.v1",
+      kSecAttrService as String: service,
       kSecAttrAccount as String: provider.endpoint,
       kSecAttrSynchronizable as String: false,
     ]

@@ -10,7 +10,7 @@
       buildPhases = (B10000000000000000000004);
       buildRules = ();
       dependencies = (B10000000000000000000008);
-      fileSystemSynchronizedGroups = (B10000000000000000000002, A10000000000000000000004, D10000000000000000000001);
+      fileSystemSynchronizedGroups = (B10000000000000000000002, A10000000000000000000004);
       name = OmniAIUITests;
       productName = OmniAIUITests;
       productReference = B10000000000000000000003;
@@ -37,6 +37,39 @@
     };
     B10000000000000000000008 = { isa = PBXTargetDependency; target = A10000000000000000000007; targetProxy = B10000000000000000000009; };
     B10000000000000000000009 = { isa = PBXContainerItemProxy; containerPortal = A10000000000000000000001; proxyType = 1; remoteGlobalIDString = A10000000000000000000007; remoteInfo = OmniAI; };
+    E10000000000000000000001 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = E10000000000000000000005;
+      buildPhases = (E10000000000000000000004);
+      buildRules = ();
+      dependencies = (E10000000000000000000008);
+      fileSystemSynchronizedGroups = (E10000000000000000000002);
+      name = OmniAIAppTests;
+      productName = OmniAIAppTests;
+      productReference = E10000000000000000000003;
+      productType = "com.apple.product-type.bundle.unit-test";
+    };
+    E10000000000000000000002 = { isa = PBXFileSystemSynchronizedRootGroup; path = AppTests; sourceTree = "<group>"; };
+    E10000000000000000000003 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = OmniAIAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    E10000000000000000000004 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    E10000000000000000000005 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (E10000000000000000000006, E10000000000000000000007);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    E10000000000000000000006 = {
+      isa = XCBuildConfiguration;
+      buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = OmniAIAppTests; PRODUCT_BUNDLE_IDENTIFIER = com.yosnuffyyy.OmniAIAppTests; TARGETED_DEVICE_FAMILY = 1; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniAI.app/OmniAI"; };
+      name = Debug;
+    };
+    E10000000000000000000007 = {
+      isa = XCBuildConfiguration;
+      buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_NAME = OmniAIAppTests; PRODUCT_BUNDLE_IDENTIFIER = com.yosnuffyyy.OmniAIAppTests; TARGETED_DEVICE_FAMILY = 1; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniAI.app/OmniAI"; };
+      name = Release;
+    };
+    E10000000000000000000008 = { isa = PBXTargetDependency; target = A10000000000000000000007; targetProxy = E10000000000000000000009; };
+    E10000000000000000000009 = { isa = PBXContainerItemProxy; containerPortal = A10000000000000000000001; proxyType = 1; remoteGlobalIDString = A10000000000000000000007; remoteInfo = OmniAI; };
     A10000000000000000000001 = {
       isa = PBXProject;
       attributes = { BuildIndependentTargetsInParallel = YES; };
@@ -48,11 +81,11 @@
       productRefGroup = A10000000000000000000005;
       projectDirPath = "";
       projectRoot = "";
-      targets = (A10000000000000000000007, B10000000000000000000001);
+      targets = (A10000000000000000000007, B10000000000000000000001, E10000000000000000000001);
     };
     A10000000000000000000002 = {
       isa = PBXGroup;
-      children = (D10000000000000000000001, B10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
+      children = (E10000000000000000000002, D10000000000000000000001, B10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005);
       sourceTree = "<group>";
     };
     A10000000000000000000003 = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
@@ -60,7 +93,7 @@
     A10000000000000000000004 = { isa = PBXFileSystemSynchronizedRootGroup; path = Core; sourceTree = "<group>"; };
     A10000000000000000000005 = {
       isa = PBXGroup;
-      children = (A10000000000000000000006, B10000000000000000000003);
+      children = (A10000000000000000000006, B10000000000000000000003, E10000000000000000000003);
       name = Products;
       sourceTree = "<group>";
     };
@@ -99,7 +132,7 @@
     };
     A10000000000000000000012 = {
       isa = XCBuildConfiguration;
-      buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; };
+      buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = iphoneos; SWIFT_VERSION = 6.0; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ENABLE_TESTABILITY = YES; };
       name = Debug;
     };
     A10000000000000000000013 = {

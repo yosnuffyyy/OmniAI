@@ -140,6 +140,14 @@ final class OnboardingTests: XCTestCase {
       app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Privacy setting encrypted'"))
         .firstMatch.waitForExistence(timeout: 10))
     app.terminate()
+    app.launch()
+    tap(tabs.buttons["Settings"])
+    tap(app.buttons["Models and providers"])
+    tap(app.buttons["Cloud"])
+    tap(app.buttons["OpenAI"])
+    XCTAssertTrue(app.secureTextFields["providerKey"].firstMatch.waitForExistence(timeout: 12))
+    capture("Provider setup", app)
+    app.terminate()
     app.launchArguments = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
     ]

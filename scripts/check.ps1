@@ -4,8 +4,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Split-Path $PSScriptRoot)
 try {
     swift --version
-    swift-format lint --strict --recursive App ChatServices Core Tests UITests
-    swiftc -frontend -parse (Get-ChildItem App,ChatServices,Core,UITests -Recurse -Filter *.swift).FullName
+    swift-format lint --strict --recursive App AppTests ChatServices Core Tests UITests
+    swiftc -frontend -parse (Get-ChildItem App,AppTests,ChatServices,Core,UITests -Recurse -Filter *.swift).FullName
     foreach ($configuration in 'debug','release') {
         # Swift 6.4.4 on Windows can silently discover no optimized tests under Swift Build.
         $flags = @()

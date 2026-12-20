@@ -10,6 +10,9 @@
   <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="YES">
     <Testables>
       <TestableReference skipped="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="E10000000000000000000001" BuildableName="OmniAIAppTests.xctest" BlueprintName="OmniAIAppTests" ReferencedContainer="container:OmniAI.xcodeproj"/>
+      </TestableReference>
+      <TestableReference skipped="NO">
         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B10000000000000000000001" BuildableName="OmniAIUITests.xctest" BlueprintName="OmniAIUITests" ReferencedContainer="container:OmniAI.xcodeproj"/>
       </TestableReference>
     </Testables>

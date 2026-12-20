@@ -23,7 +23,7 @@ final class LiveChat {
     }
   }
 
-  private let keys = ProviderKeys()
+  private let keys: ProviderKeys
   private let transport: any ChatTransport
   @ObservationIgnored private var secret: String?
   private(set) var operation: Task<Void, Never>?
@@ -39,7 +39,10 @@ final class LiveChat {
       separator: "\n\n")
   }
 
-  init(transport: any ChatTransport = CompatibleTransport()) { self.transport = transport }
+  init(transport: any ChatTransport = CompatibleTransport(), keys: ProviderKeys = ProviderKeys()) {
+    self.transport = transport
+    self.keys = keys
+  }
 
   func stop() {
     generation = UUID()
