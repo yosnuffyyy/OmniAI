@@ -25,7 +25,7 @@ enum ProjectReader {
     var files: [String: String] = [:]
     var remaining = 262144
     var visits = 0
-    func walk(_ parent: Int, _ prefix: String, _ depth: Int) throws {
+    func walk(_ parent: Int32, _ prefix: String, _ depth: Int) throws {
       guard depth <= 5 else { throw ProjectIssue.limit }
       let copy = dup(parent)
       guard copy >= 0 else { throw ProjectIssue.denied }
