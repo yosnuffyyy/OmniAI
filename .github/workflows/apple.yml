@@ -27,6 +27,10 @@ jobs:
           bash scripts/build-b.sh
           gcc -m32 -static -Os RuntimeB/filter.c -o .build/omni-b/filter32
           qemu-i386 --version
+      - name: Verify offline Python and instruction limit
+        run: |
+          node RuntimeB/check-python.cjs
+          node RuntimeB/check-python.cjs .build/omni-b/probe
       - name: Compare text filters
         run: python3 RuntimeB/compare.py
   offline-voice:

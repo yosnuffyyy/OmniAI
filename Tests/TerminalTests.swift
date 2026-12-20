@@ -28,3 +28,55 @@ import Testing
   #expect(throws: TerminalIssue.self) { try TerminalPlan("grep abc missing", files: files) }
   #expect(throws: TerminalIssue.self) { try TerminalPlan("ls | head |", files: files) }
 }
+
+@Test func terminalPython() throws {
+  let files = ["src/demo.py": "print('one')"]
+  let script = try TerminalPlan("python demo.py | wc -w", files: files, directory: "src")
+  #expect(script.script == "src/demo.py")
+  #expect(script.stages == ["python", "w"])
+  let inline = try TerminalPlan("python3 -c 'print(1 | 2)' | sort", files: files)
+  #expect(inline.input == "print(1 | 2)")
+  let error = try inline.execute { _, _ in Data([1, 65]) }
+  #expect(error.1 == 1 && error.0 == "A")
+  for bad in [
+    "python", "python -c", "python -m pip", "ls | python", "python /src/demo.py",
+    "python src/demo.py x", "python -c 'x' | python",
+  ] {
+    #expect(throws: TerminalIssue.self) { try TerminalPlan(bad, files: files) }
+  }
+}
+
+@Test func offlinePackages() throws {
+  var project = try CodeProject(files: ["t.py": "pass"])
+  let before = project.revision
+  let install = try TerminalPlan("pkg install omnistats@1.0.0", files: [:])
+  project.setPackages(try #require(install.selection))
+  #expect(before != project.revision)
+  let saved = try JSONDecoder().decode(CodeProject.self, from: JSONEncoder().encode(project))
+  #expect(saved.packages == [.omnistats])
+  let remove = try TerminalPlan("pkg remove omnistats", files: [:], packages: saved.packages)
+  #expect(remove.selection == [])
+  for bad in [
+    "pkg install https://invalid", "pkg install omnistats@2", "pkg install unknown",
+    "pkg install omniunits | wc", "pip install x",
+  ] {
+    #expect(throws: TerminalIssue.self) { try TerminalPlan(bad, files: [:]) }
+  }
+}
+
+@Test func terminalNavigationAndFilters() throws {
+  let files = ["src/a.txt": "red:2\nBlue:1\nred:3\n"]
+  let cd = try TerminalPlan("cd src", files: files)
+  #expect(cd.directory == "src")
+  let plan = try TerminalPlan(
+    "cut -d : -f 1 a.txt | tr a-z A-Z | sort -r | uniq -c", files: files, directory: cd.directory)
+  let output = try plan.execute { _, _ in throw TerminalIssue.blocked }
+  #expect(output.0 == "2 RED\n1 BLUE\n")
+  let parent = try TerminalPlan("cd ..", files: files, directory: cd.directory)
+  #expect(parent.directory.isEmpty)
+  for bad in [
+    "cd ..", "cd src/../..", "cd /", "cd nowhere", "cd src | pwd", "echo test | cut -d : -f 0",
+  ] {
+    #expect(throws: TerminalIssue.self) { try TerminalPlan(bad, files: files) }
+  }
+}

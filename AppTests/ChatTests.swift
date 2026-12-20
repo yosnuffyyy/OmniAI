@@ -232,6 +232,21 @@ final class ProjectReaderTests: XCTestCase {
 
 #if OMNI_B
   final class TerminalTests: XCTestCase {
+    func testOfflinePython() async throws {
+      let plan = try TerminalPlan(
+        "python sample.py | wc -w",
+        files: ["sample.py": "import omnistats\nprint(omnistats.spread([1, 4, 2]))"])
+      let missing = try await WASIFilter.run(plan)
+      XCTAssertEqual(missing.1, 1)
+      let piped = try await WASIFilter.run(plan, packages: [.omnistats])
+      XCTAssertEqual(piped.0, "1\n")
+      XCTAssertEqual(piped.1, 0)
+      let isolated = try await WASIFilter.run(plan)
+      XCTAssertEqual(isolated.1, 1)
+      let inline = try await WASIFilter.run(
+        TerminalPlan("python3 -c 'print(sum(range(6)))'", files: [:]))
+      XCTAssertEqual(inline.0, "15\n")
+    }
     func testWASICommands() async throws {
       let files = ["a.txt": "β\nred\nred\nblue"]
       for (line, expected) in [

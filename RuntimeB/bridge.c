@@ -1,6 +1,7 @@
 #include "OmniWASI.h"
 #include "wasm_export.h"
 #include <pthread.h>
+#include <stdlib.h>
 #include <string.h>
 #include "guest.inc"
 
@@ -44,38 +45,42 @@ static uint32_t write_output(wasm_exec_env_t env,uint32_t f,uint32_t v,uint32_t 
 }
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static _Alignas(16) uint8_t pool[2*1024*1024];
 static NativeSymbol imports[] = {
     {"fd_read", (void*)read_input, "(iiii)i", NULL},
     {"fd_write", (void*)write_output, "(iiii)i", NULL}
 };
 
-int32_t omni_filter(const uint8_t *request, uint32_t size, uint8_t *output, uint32_t capacity) {
-    if (!request || !output || size<2 || size>33026 || capacity!=32768) return -1;
+static int32_t run(int python, const uint8_t *request, uint32_t size, uint8_t *output, uint32_t capacity) {
+    if (!request || !output || size<(python?1:2) || size>(python?32769:33026) || capacity!=32768) return -1;
     if (pthread_mutex_lock(&lock)) return -1;
     int32_t status = -1;
+    uint32_t pool_size = (python ? 16 : 2)*1024*1024;
+    uint32_t image_size = python ? sizeof(python_image) : sizeof(guest_image);
+    uint32_t stack_size = python ? 262144 : 32768;
+    void *pool = calloc(1,pool_size);
+    uint8_t *image = malloc(image_size);
+    if (!pool || !image) goto done;
     RuntimeInitArgs args = {0};
     args.mem_alloc_type = Alloc_With_Pool;
     args.mem_alloc_option.pool.heap_buf = pool;
-    args.mem_alloc_option.pool.heap_size = sizeof(pool);
+    args.mem_alloc_option.pool.heap_size = pool_size;
     args.native_module_name = "wasi_snapshot_preview1";
     args.native_symbols = imports;
     args.n_native_symbols = 2;
-    uint8_t image[sizeof(guest_image)];
-    memcpy(image,guest_image,sizeof(image));
+    memcpy(image,python ? python_image : guest_image,image_size);
     char error[128] = {0};
     if (!wasm_runtime_full_init(&args)) goto done;
-    wasm_module_t module = wasm_runtime_load(image,sizeof(image),error,sizeof(error));
+    wasm_module_t module = wasm_runtime_load(image,image_size,error,sizeof(error));
     if (module) {
-        wasm_module_inst_t guest = wasm_runtime_instantiate(module,32768,0,error,sizeof(error));
+        wasm_module_inst_t guest = wasm_runtime_instantiate(module,stack_size,0,error,sizeof(error));
         if (guest) {
             Channel io = {request,output,size,capacity,0};
             wasm_runtime_set_custom_data(guest,&io);
-            wasm_exec_env_t env = wasm_runtime_create_exec_env(guest,32768);
+            wasm_exec_env_t env = wasm_runtime_create_exec_env(guest,stack_size);
             if (env) {
                 wasm_function_inst_t fn = wasm_runtime_lookup_function(guest,"_start");
                 uint32_t argv[2] = {0};
-                wasm_runtime_set_instruction_count_limit(env,24000000);
+                wasm_runtime_set_instruction_count_limit(env,python ? 120000000 : 24000000);
                 if (fn && wasm_runtime_call_wasm(env,fn,0,argv) && !io.available)
                     status = (int32_t)io.written;
                 wasm_runtime_destroy_exec_env(env);
@@ -86,7 +91,20 @@ int32_t omni_filter(const uint8_t *request, uint32_t size, uint8_t *output, uint
     }
     wasm_runtime_destroy();
 done:
-    memset(pool,0,sizeof(pool));
+    free(image);
+    if (pool) {
+        volatile uint8_t *bytes = pool;
+        for (uint32_t i=0; i<pool_size; ++i) bytes[i] = 0;
+        free(pool);
+    }
     pthread_mutex_unlock(&lock);
     return status;
+}
+
+int32_t omni_filter(const uint8_t *request, uint32_t size, uint8_t *output, uint32_t capacity) {
+    return run(0,request,size,output,capacity);
+}
+
+int32_t omni_python(const uint8_t *request, uint32_t size, uint8_t *output, uint32_t capacity) {
+    return run(1,request,size,output,capacity);
 }

@@ -123,6 +123,17 @@ final class OnboardingTests: XCTestCase {
       let output = app.staticTexts["terminalOutput"]
       XCTAssertTrue(output.waitForExistence(timeout: 10))
       XCTAssertEqual(output.label.trimmingCharacters(in: .whitespacesAndNewlines), "3")
+      tap(app.buttons["packageLibrary"])
+      tap(app.buttons["toggle-omnistats"])
+      XCTAssertTrue(app.buttons["Remove omnistats"].waitForExistence(timeout: 5))
+      capture("Packages", app)
+      tap(app.buttons["packagesDone"])
+      tap(app.buttons["python -c 'print(sum(range(6)))'"])
+      tap(app.buttons["terminalRun"])
+      let printed = app.staticTexts.matching(
+        NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "terminalOutput", "15")
+      ).firstMatch
+      XCTAssertTrue(printed.waitForExistence(timeout: 10))
       capture("Terminal", app)
       tap(app.buttons["terminalDone"])
     #endif

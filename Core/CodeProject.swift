@@ -88,7 +88,33 @@ struct ProjectCommit: Codable, Sendable {
       && !message.unicodeScalars.contains(where: { $0.value < 32 || $0.properties.isBidiControl })
   }
 }
+enum PythonPackage: String, CaseIterable, Codable, Sendable {
+  case omnistats, omnitext, omniunits
+  var pin: String { rawValue + "@1.0.0" }
+  var mask: UInt8 {
+    switch self {
+    case .omnistats: 1
+    case .omnitext: 2
+    case .omniunits: 4
+    }
+  }
+  var functions: String {
+    switch self {
+    case .omnistats: "mean, median, spread"
+    case .omnitext: "slug, counts"
+    case .omniunits: "fahrenheit, celsius, kilometers"
+    }
+  }
+}
+
 struct CodeProject: Codable, Sendable {
+  private var pythonPackages: Set<PythonPackage>?
+  var packages: Set<PythonPackage> { pythonPackages ?? [] }
+  mutating func setPackages(_ selection: Set<PythonPackage>) {
+    guard selection != packages else { return }
+    pythonPackages = selection
+    revision = UUID()
+  }
   private(set) var id = UUID()
   private(set) var commits: [ProjectCommit] = []
   var changedPaths: [String] {

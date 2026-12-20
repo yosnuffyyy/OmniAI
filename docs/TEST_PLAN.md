@@ -58,3 +58,5 @@ Verify an encrypted snapshot with project files and history under the existing v
 ### Phase 6 experimental acceptance
 
 Verify normal Release builds without B. In the experimental build check shell and path rejection, stage and output limits, Unicode, literal matching, non-matches, guest instruction exhaustion and clean restart. Run an actual pipeline from the sample project on compact and large simulators. Compare the same synthetic filter cases in the Linux probes. Test background clearing, cancellation latency, memory pressure, thermal behavior and lack of outbound traffic on a phone before distribution.
+
+Check Python inline and project execution, error status before downstream filters, module enable/remove and persistence, unknown pins, folder traversal, mixed pipelines, guest imports, infinite loop termination and recovery. Exercise Packages and Python output on both simulators. Manually verify script review cancellation, VoiceOver, Reduce Motion and accessibility sizes on device before release.

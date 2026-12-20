@@ -121,7 +121,16 @@ struct ProjectHome: View {
         if let project {
           switch selection.id {
           #if OMNI_B
-            case "@terminal": TerminalView(files: project.files)
+            case "@terminal":
+              TerminalView(
+                files: project.files,
+                packages: Binding(
+                  get: { self.project?.packages ?? [] },
+                  set: { next in
+                    guard session.active, !session.vault.locked, self.project?.id == project.id
+                    else { return }
+                    self.project?.setPackages(next)
+                  }))
           #endif
           case "@git":
             ProjectGit(project: project, accept: { try accept($0, from: project, git: true) })
