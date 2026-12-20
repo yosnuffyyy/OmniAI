@@ -107,7 +107,7 @@
   /// Attachments are addressed only by native IDs inside the vault directory.
   struct VaultAttachments: Sendable {
     let directory: URL
-    static let byteLimit = 8 * 1024 * 1024
+    static let byteLimit = Studio.limit
     private var maximum: Int { Self.byteLimit + 128 }
     private func path(_ id: UUID) -> URL {
       directory.appendingPathComponent(id.uuidString + ".sealed")

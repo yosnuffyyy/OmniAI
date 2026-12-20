@@ -94,7 +94,7 @@ struct PrivacyCenter: View {
         Label("No account or analytics", systemImage: "person.crop.circle")
         Label(session.chat.provider?.rawValue ?? "No active provider", systemImage: "network")
         Text(
-          "Manage saved keys in Models → Cloud. Offline Only stops chat and clears the active conversation. Saved keys remain until removed."
+          "Manage saved keys in Models → Cloud. Offline Only stops cloud requests and clears active chat. Remote jobs may continue. Saved keys remain until removed."
         )
         Button("Privacy & open source") { details = true }
       }.listRowBackground(Ink.surface)

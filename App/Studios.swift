@@ -7,7 +7,7 @@ struct Studios<Destination: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        Text("Plan a project here. Generation isn’t available yet.")
+        Text("Generate with your provider or synthesize sound effects offline.")
           .foregroundStyle(Ink.detail).font(.subheadline)
         let layout =
           type >= .xxLarge

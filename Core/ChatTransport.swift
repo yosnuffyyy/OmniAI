@@ -18,14 +18,14 @@
   }
 
   struct CompatibleTransport: ChatTransport {
-    private static func makeSession() -> URLSession {
+    static func makeSession(timeout: TimeInterval = 60) -> URLSession {
       let config = URLSessionConfiguration.ephemeral
       config.urlCache = nil
       config.httpCookieStorage = nil
       config.urlCredentialStorage = nil
       config.requestCachePolicy = .reloadIgnoringLocalCacheData
-      config.timeoutIntervalForRequest = 60
-      config.timeoutIntervalForResource = 240
+      config.timeoutIntervalForRequest = timeout
+      config.timeoutIntervalForResource = max(timeout, 240)
       return URLSession(
         configuration: config, delegate: RejectRedirects(), delegateQueue: nil)
     }

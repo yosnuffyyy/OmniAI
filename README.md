@@ -2,7 +2,16 @@
 
 **An open-source AI workspace for iPhone, built with SwiftUI.** [MIT license](LICENSE)
 
-OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Cloud text chat is available for testing with your own API key. Local inference, media generation and coding agents are still in development.
+OmniAI is an early development preview. Use the native workspace to draft questions and creative prompts, check JSON locally and browse your Library. Cloud text chat is available for testing with your own API key. Phase 4 adds experimental media and cloud voice. Local inference and coding agents remain in development.
+
+### Try Create and Live voice
+
+- Open Create → Sound Effects for a local synthesizer. Choose a sound and duration. Draft text is only a title. Export a WAV or enable the encrypted Library to keep it.
+- For cloud generation, enable the encrypted Library and turn off Offline Only. Enter the matching key in the studio or use a saved provider key. Review the destination and possible charges before submitting. Gemini handles [images](https://ai.google.dev/gemini-api/docs/image-generation), [speech](https://ai.google.dev/gemini-api/docs/speech-generation) and [music clips](https://ai.google.dev/gemini-api/docs/music-generation).
+- [OpenRouter video](https://openrouter.ai/blog/video-generation-api/) uses Seedance. Open the Library entry to check status and download a completed clip. If an ID never arrives, check provider usage before retrying. Remote work can outlive the app. The app never automatically submits again.
+- Chat → Live voice uses [Gemini Live](https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens). Your own Gemini key requests a single-use session token. Audio goes to Google. No local transcript or automatic reconnection. Session time is capped at five minutes. Fully local conversation is pending an installed inference runtime.
+
+These integrations need eligible accounts. CI uses synthetic inputs and does not verify paid provider output. Providers can read sent content. Exports leave Library protection.
 
 ## Try the preview
 

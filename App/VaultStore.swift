@@ -3,7 +3,7 @@ import Foundation
 import LocalAuthentication
 import Security
 
-actor VaultStore: VaultStorage {
+actor VaultStore: MediaStorage {
   typealias Failure = VaultFailure
   typealias Operation = VaultOperation
   private var pending: LAContext?
@@ -141,8 +141,29 @@ actor VaultStore: VaultStorage {
     return SymmetricKey(data: data)
   }
 
+  func readMedia(_ id: UUID) throws -> Data {
+    guard let key else { throw Failure.storage }
+    return try VaultAttachments(directory: directory()).load(id, key: key)
+  }
+
+  func commit(_ data: Data, id: UUID, shelf: DraftShelf) throws {
+    guard let key else { throw Failure.storage }
+    let attachments = VaultAttachments(directory: try directory())
+    try attachments.save(data, id: id, key: key)
+    do { try database().write(shelf, key: key) } catch {
+      try? attachments.remove(id)
+      throw error
+    }
+  }
+
   func save(_ shelf: DraftShelf) throws {
     guard let key else { throw Failure.storage }
+    let old = try database().read(key: key)
+    let attachments = VaultAttachments(directory: try directory())
     try database().write(shelf, key: key)
+    for item in old.entries
+    where item.media?.state == .saved && !shelf.entries.contains(where: { $0.id == item.id }) {
+      try? attachments.remove(item.id)
+    }
   }
 }

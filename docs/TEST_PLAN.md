@@ -38,3 +38,9 @@ Track each case as pending, passed, failed, blocked or skipped. Preserve the rev
 4. **Before release.** Compare repeatable workloads to the first accepted baseline. Investigate regressions before signing off. Set device-specific budgets from measurements. Require documented data flows, design and accessibility review, known limitations, resolved high-severity issues, licensing and distribution review. Missing essential evidence keeps the affected feature out of release.
 
 The workload size and run count are proposed starting points. No performance numbers have been measured. Aim for smooth 60 fps interactions and up to 120 Hz on supported ProMotion displays when conditions allow. Report observed frame pacing separately.
+
+### Phase 4 acceptance
+
+- With synthetic data, check model routing, malformed input, job ID substitution, restored state, GET-only recovery, PCM framing and locally rendered WAVs. Exercise Sound Effects on both simulators.
+- On a phone with explicit spending approval, try each cloud studio once. Confirm account access, MIME, preview and export. Reopen a pending video after locking and relaunching. Verify only the original POST is billed. Test interruption before the ID arrives and over-limit output.
+- With a headset and speaker separately, verify permission denial, mute, server interruption, time limit, route change, offline policy and immediate microphone shutdown on background or lock. Verify provider-side retention settings independently. No live account or phone results are inferred from CI.

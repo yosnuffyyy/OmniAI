@@ -16,7 +16,7 @@ The key requires [user presence](https://developer.apple.com/documentation/secur
 - Clearing drafts writes an empty Library while retaining the key. Erase encrypted Library requires confirmation and device authentication, removes the key and directory, then returns to temporary mode. Partial failures may require retrying erase. A surviving key without a file, including after reinstall, needs explicit cleanup. Flash blocks, screenshots and external copies cannot be recalled.
 - On read errors, retry with the phone unlocked. Never erase a Library you still need. Missing keys and damaged files may be unrecoverable.
 
-The file layer supports encrypted attachments up to 8 MiB each. A native UUID binds each file to its identity. The preview has no media import or generation UI. Large streaming files and changing the root key are separate work.
+The file layer supports encrypted attachments up to 16 MiB each. A native UUID binds each file to its identity. Studio output uses these attachments. The encrypted shelf holds prompts, options and job IDs. Playback uses memory. Removing an entry commits the shelf first, then removes its file. A crash or failed deletion can leave orphan ciphertext until Library erasure. Large streaming files and changing the root key are separate work.
 
 ## Device acceptance checklist
 

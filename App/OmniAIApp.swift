@@ -10,6 +10,7 @@ struct OmniAIApp: App {
     WindowGroup {
       RootView(session: session)
         .environment(session.vault)
+        .environment(session)
         .onChange(of: phase, initial: true) { _, next in
           session.active = next == .active
           if next == .background { session.suspend() }

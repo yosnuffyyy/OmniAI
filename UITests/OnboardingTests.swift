@@ -79,6 +79,13 @@ final class OnboardingTests: XCTestCase {
       let bar = app.navigationBars["\(studio) Studio"]
       XCTAssertTrue(bar.waitForExistence(timeout: 10))
       capture(studio, app)
+      if studio == "Sound Effects" {
+        let render = app.buttons["Render sound"]
+        for _ in 0..<5 where !render.isHittable { app.swipeUp() }
+        tap(render)
+        XCTAssertTrue(app.staticTexts["studioResult"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+      }
       tap(bar.buttons.firstMatch)
     }
     tap(tabs.buttons["OmniCode"])

@@ -43,6 +43,7 @@ public struct Draft: Identifiable, Codable, Sendable {
   public let text: String
   public fileprivate(set) var favorite = false
   fileprivate(set) var conversation: SavedChat? = nil
+  fileprivate(set) var media: MediaJob? = nil
   var displayText: String { conversation?.transcript ?? text }
 }
 
@@ -69,6 +70,8 @@ public struct DraftShelf: Sendable {
       Set(record.entries.map(\.id)).count == record.entries.count,
       record.entries.allSatisfy({
         $0.text.utf8.count <= Self.byteLimit
+          && ($0.media == nil
+            || ($0.media?.valid == true && $0.media?.studio.rawValue == $0.kind.rawValue))
           && ($0.conversation == nil || ($0.kind == .chat && $0.conversation?.valid == true))
           && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       })
@@ -82,6 +85,21 @@ public struct DraftShelf: Sendable {
     else { return false }
     entries.insert(Draft(id: UUID(), kind: kind, text: text), at: 0)
     return true
+  }
+
+  mutating func record(_ job: MediaJob, prompt: String, id: UUID? = nil) -> UUID? {
+    guard job.valid, let kind = DraftKind(rawValue: job.studio.rawValue) else { return nil }
+    if let id {
+      guard let index = entries.firstIndex(where: { $0.id == id }), let old = entries[index].media,
+        old.studio == job.studio, old.option == job.option, old.state != .saved,
+        old.remote == nil || job.remote == old.remote
+      else { return nil }
+      entries[index].media = job
+      return id
+    }
+    guard add(prompt, kind: kind) else { return nil }
+    entries[0].media = job
+    return entries[0].id
   }
 
   mutating func saveChat(_ chat: SavedChat, replacing id: UUID?) -> UUID? {

@@ -7,6 +7,7 @@ struct WorkspaceView: View {
   }
   @State private var drafts: [DraftKind: String] = [:]
   @State private var selected = 0
+  @State private var voice = false
   @State private var guide = false
   @State private var libraryID = UUID()
 
@@ -24,6 +25,9 @@ struct WorkspaceView: View {
         }
         .navigationTitle("Chat").navigationBarTitleDisplayMode(.inline)
         .toolbar {
+          ToolbarItem(placement: .topBarLeading) {
+            Button("Live voice", systemImage: "waveform") { voice = true }.labelStyle(.titleAndIcon)
+          }
           ToolbarItem(placement: .topBarTrailing) {
             Button {
               guide = true
@@ -58,6 +62,7 @@ struct WorkspaceView: View {
         }.navigationTitle("Settings")
       }.tabItem { Label("Settings", systemImage: "gearshape") }.tag(4)
     }
+    .sheet(isPresented: $voice) { VoiceView(session: session) }
     .sheet(isPresented: $guide) { ModelGuide(session: session) }
     .sensoryFeedback(.selection, trigger: selected) { _, _ in effects.haptics }
   }

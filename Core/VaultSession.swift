@@ -13,6 +13,11 @@ protocol VaultStorage: Actor {
   func lock()
 }
 
+protocol MediaStorage: VaultStorage {
+  func commit(_ data: Data, id: UUID, shelf: DraftShelf) throws
+  func readMedia(_ id: UUID) throws -> Data
+}
+
 @MainActor @Observable
 final class LibraryVault {
   private let store: any VaultStorage
@@ -24,6 +29,41 @@ final class LibraryVault {
   var message: String?
   private(set) var epoch = UUID()
   private var revision = 0
+
+  func media(_ id: UUID) async throws -> Data {
+    guard enabled, !locked, let storage = store as? any MediaStorage,
+      shelf.entries.contains(where: { $0.id == id && $0.media?.state == .saved })
+    else { throw MediaError.storage }
+    let start = revision
+    let data = try await storage.readMedia(id)
+    guard revision == start, !locked, shelf.entries.contains(where: { $0.id == id }) else {
+      throw MediaError.storage
+    }
+    return data
+  }
+
+  func record(_ job: MediaJob, prompt: String, id: UUID? = nil, data: Data? = nil) async throws
+    -> UUID
+  {
+    try Task.checkCancellation()
+    guard enabled, !locked, !busy, let storage = store as? any MediaStorage,
+      (job.state == .saved) == (data != nil)
+    else { throw MediaError.storage }
+    var next = shelf
+    guard let result = next.record(job, prompt: prompt, id: id) else { throw MediaError.storage }
+    let start = revision
+    busy = true
+    defer { busy = false }
+    if let data {
+      guard job.studio.accepts(data) else { throw MediaError.invalid }
+      try await storage.commit(data, id: result, shelf: next)
+    } else {
+      try await storage.save(next)
+    }
+    guard start == revision, !locked else { throw MediaError.storage }
+    shelf = next
+    return result
+  }
 
   func restore() async throws {
     enabled = try await store.configured()

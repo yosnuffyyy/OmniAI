@@ -33,6 +33,9 @@ struct DraftEditor: View {
           }
           if kind == .chat && !focused { Spacer(minLength: 0) }
           composer
+          if let studio = Studio(rawValue: kind.rawValue) {
+            StudioControls(studio: studio, prompt: text)
+          }
           if kind == .json { codeResult }
           footer
         }
@@ -74,7 +77,7 @@ struct DraftEditor: View {
           Glyph(symbol: kind.symbol, size: 64)
         }
         Text(kind.prompt).font(.title3.weight(.semibold)).foregroundStyle(Ink.title)
-        Text("Draft only · Generation unavailable").font(.subheadline).foregroundStyle(Ink.detail)
+        Text("Draft and customize below").font(.subheadline).foregroundStyle(Ink.detail)
       }
     }
     .frame(maxWidth: .infinity).multilineTextAlignment(.center)
@@ -167,7 +170,7 @@ struct DraftEditor: View {
     }
     Text(
       vault.enabled
-        ? "Only Library drafts are encrypted and saved. Locking clears the editor."
+        ? "Library entries are encrypted on this iPhone. Locking clears the editor."
         : "Drafts stay in memory for this session only."
     )
     .font(.footnote).foregroundStyle(Ink.detail)

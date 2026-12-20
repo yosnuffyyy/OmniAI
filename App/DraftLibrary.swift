@@ -27,7 +27,9 @@ struct DraftLibrary: View {
                 Glyph(symbol: entry.kind.symbol)
                 VStack(alignment: .leading, spacing: 4) {
                   Text(verbatim: entry.text).lineLimit(2)
-                  Text(entry.conversation?.model ?? entry.kind.rawValue).font(.caption)
+                  Text(
+                    entry.media?.state.rawValue ?? entry.conversation?.model ?? entry.kind.rawValue
+                  ).font(.caption)
                     .foregroundStyle(Ink.detail)
                 }
                 if entry.favorite {
@@ -127,6 +129,7 @@ private struct DraftDetail: View {
   var body: some View {
     if let item = shelf.entries.first(where: { $0.id == id }) {
       ScrollView {
+        if let job = item.media { SavedMedia(item: item, job: job, session: session) }
         if let history = item.conversation {
           if session.chat.provider == history.provider && session.chat.model == history.model {
             Button("Resume chat") { resume = true }.buttonStyle(PrimaryAction()).padding(
