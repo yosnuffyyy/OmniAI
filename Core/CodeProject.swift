@@ -1,6 +1,10 @@
 import Foundation
 
 enum ProjectIssue: String, Error {
+  case archive =
+    "Project storage is full. Keep up to 8 projects and 6 MB of combined project history."
+  case history = "Keep up to 20 commits per project. Enter a one-line message up to 160 bytes."
+  case selection = "Select 2–4 text files within 3 KB and request edits only to those paths."
   case scope =
     "Choose a small local folder with supported UTF-8 files. Links, hidden paths and ambiguous names are blocked."
   case limit = "Limit reached. Use up to 32 files, 32 KB and 1,000 lines per file, 256 KB total."
@@ -70,7 +74,84 @@ struct ProjectPatch: Identifiable, Sendable {
   }
 }
 
-struct CodeProject: Sendable {
+struct FileEdit: Codable, Sendable {
+  let path: String
+  let text: String
+}
+struct ProjectCommit: Codable, Sendable {
+  let message: String
+  let timestamp: Int64
+  let files: [String: String]
+  var valid: Bool {
+    timestamp > 0 && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && message.utf8.count <= 160
+      && !message.unicodeScalars.contains(where: { $0.value < 32 || $0.properties.isBidiControl })
+  }
+}
+struct CodeProject: Codable, Sendable {
+  private(set) var id = UUID()
+  private(set) var commits: [ProjectCommit] = []
+  var changedPaths: [String] {
+    let head = commits.last?.files ?? [:]
+    return Set(files.keys).union(head.keys).filter { key in
+      guard let old = head[key], let current = files[key] else { return true }
+      return !current.utf8.elementsEqual(old.utf8)
+    }.sorted()
+  }
+  mutating func commit(_ message: String) throws {
+    guard !changedPaths.isEmpty else { throw ProjectIssue.unchanged }
+    let item = ProjectCommit(
+      message: message, timestamp: Int64(Date().timeIntervalSince1970), files: files)
+    guard item.valid, commits.count < 20 else { throw ProjectIssue.history }
+    commits.append(item)
+    revision = UUID()
+  }
+  func validateArchive() throws {
+    try Self.validate(source)
+    try Self.validate(files)
+    if let checkpoint { try Self.validate(checkpoint) }
+    guard commits.count <= 20, commits.allSatisfy(\.valid) else { throw ProjectIssue.history }
+    for item in commits { try Self.validate(item.files) }
+  }
+  func context(_ selected: Set<String>) throws -> [FileEdit] {
+    guard (2...4).contains(selected.count) else { throw ProjectIssue.selection }
+    let input = try selected.sorted().map { path in
+      guard let text = files[path] else { throw ProjectIssue.selection }
+      return FileEdit(path: path, text: text)
+    }
+    guard input.reduce(0, { $0 + $1.text.utf8.count }) <= 3072 else { throw ProjectIssue.selection }
+    return input
+  }
+  func propose(_ edits: [FileEdit], selected: Set<String>) throws -> [ProjectPatch] {
+    _ = try context(selected)
+    guard edits.count == selected.count, Set(edits.map(\.path)) == selected else {
+      throw ProjectIssue.selection
+    }
+    let patches = try edits.compactMap { change -> ProjectPatch? in
+      if files[change.path]?.utf8.elementsEqual(change.text.utf8) == true { return nil }
+      return try stage(.edit, change.path, value: change.text)
+    }
+    guard !patches.isEmpty else { throw ProjectIssue.unchanged }
+    return patches
+  }
+  mutating func applyBatch(_ patches: [ProjectPatch]) throws {
+    guard !patches.isEmpty, patches.count <= 4 else { throw ProjectIssue.selection }
+    if patches.count == 1 {
+      try apply(patches[0])
+      return
+    }
+    guard Set(patches.map(\.path)).count == patches.count else { throw ProjectIssue.selection }
+    var result = files
+    for patch in patches {
+      guard patch.revision == revision, patch.tool == .edit else { throw ProjectIssue.conflict }
+      guard patch.valid else { throw ProjectIssue.invalidJSON }
+      result[patch.path] = patch.after
+    }
+    try Self.validate(result)
+    checkpoint = files
+    files = result
+    revision = UUID()
+  }
   static let types: Set<String> = [
     "swift", "md", "txt", "json", "js", "ts", "py", "html", "css", "yaml", "yml", "c", "h", "cpp",
     "rs", "go",

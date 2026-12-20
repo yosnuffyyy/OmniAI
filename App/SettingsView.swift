@@ -43,13 +43,14 @@ struct SettingsView: View {
         LabeledContent("Library drafts", value: String(count))
         Button("Clear drafts and editors", role: .destructive) { confirm = true }
           .confirmationDialog(
-            "Clear all drafts and editor text?", isPresented: $confirm, titleVisibility: .visible
+            "Clear all drafts, media, projects and editor text?", isPresented: $confirm,
+            titleVisibility: .visible
           ) {
             Button("Clear everything", role: .destructive, action: clear)
           }
       } footer: {
         Text(
-          "Clearing removes all Library items and editor text. It leaves the lock setting unchanged."
+          "Clearing removes all Library items, including saved projects, and editor text. It leaves the lock setting unchanged."
         )
       }.listRowBackground(Ink.surface)
       Section("About") {

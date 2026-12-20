@@ -41,7 +41,8 @@ struct EraseLibrary: View {
   var body: some View {
     Button("Erase encrypted Library", role: .destructive) { erase = true }
       .confirmationDialog(
-        "Delete all encrypted drafts and disable app lock?", isPresented: $erase,
+        "Delete all encrypted drafts, media and projects and disable app lock?",
+        isPresented: $erase,
         titleVisibility: .visible
       ) {
         Button("Erase permanently", role: .destructive) { vault.authenticate(.erase) }

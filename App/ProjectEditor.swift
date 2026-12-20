@@ -67,11 +67,8 @@ struct ProjectEditor: View {
             Text("2. Review the diff and recheck the source before applying locally.")
           }.font(.subheadline).padding().panel()
           if tool == .edit || tool == .create {
-            TextEditor(text: $content).font(.system(.callout, design: .monospaced))
-              .autocorrectionDisabled()
-              .textInputAutocapitalization(.never).scrollContentBackground(.hidden).frame(
-                height: 190
-              ).padding(8).panel(outlined: true).privacySensitive().disabled(proposal != nil)
+            CodeTextView(text: $content, path: target, editable: proposal == nil).frame(height: 210)
+              .padding(8).panel(outlined: true).privacySensitive()
             Text("\(content.utf8.count) / 32768 bytes").font(.caption.monospacedDigit())
               .foregroundStyle(Ink.detail)
           }
@@ -130,7 +127,7 @@ struct ProjectEditor: View {
       if case .failure = result { note = "Couldn’t export the file." }
     }
     .fullScreenCover(item: $patch) { candidate in
-      PatchReview(project: project, patch: candidate, root: root, commit: commit)
+      PatchReview(project: project, patches: [candidate], root: root, commit: commit)
     }
   }
   private func stage(_ explicit: NativeTool? = nil) {
@@ -204,9 +201,9 @@ struct ProjectEditor: View {
   #endif
 }
 
-private struct PatchReview: View {
+struct PatchReview: View {
   let project: CodeProject
-  let patch: ProjectPatch
+  let patches: [ProjectPatch]
   let root: URL?
   let commit: (CodeProject) throws -> Void
   @Environment(Session.self) private var session
@@ -219,55 +216,60 @@ private struct PatchReview: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
-          Text(verbatim: "− " + (patch.before == nil ? "/dev/null" : patch.path)).foregroundStyle(
-            Ink.danger)
-          Text(verbatim: "+ " + patch.destination).foregroundStyle(Ink.success)
-          if patch.valid {
-            Label(
-              patch.destination.lowercased().hasSuffix(".json")
-                ? "JSON syntax passed" : "Path and text limits passed · No build run",
-              systemImage: "checkmark.shield"
-            ).foregroundStyle(Ink.success)
-          } else {
-            Text(ProjectIssue.invalidJSON.rawValue).foregroundStyle(Ink.danger)
-          }
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(patch.lines.indices, id: \.self) { i in
-              let line = patch.lines[i]
-              let color =
-                line.prefix == "+"
-                ? Ink.success
-                : line.prefix == "-" ? Ink.danger : line.prefix == "@" ? Ink.accent : Ink.title
-              HStack(alignment: .top, spacing: 8) {
-                Text(verbatim: line.prefix).frame(width: 12)
-                Text(verbatim: line.text).fixedSize(horizontal: false, vertical: true).frame(
-                  maxWidth: .infinity, alignment: .leading)
-              }.padding(5).foregroundStyle(color).background(
-                color.opacity(line.prefix == " " ? 0 : 0.09))
-            }
-          }.font(.system(.footnote, design: .monospaced)).panel().accessibilityIdentifier(
-            "projectDiff")
-        }.padding(Ink.edge)
-      }.background(Ink.canvas).navigationTitle("Review · " + patch.tool.rawValue)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          Button("Reject", role: .destructive) {
-            work?.cancel()
-            dismiss()
-          }.accessibilityIdentifier("rejectPatch")
-        }
-        .safeAreaInset(edge: .bottom) {
-          VStack {
-            if let issue { Text(issue).foregroundStyle(Ink.danger) }
-            if work != nil {
-              ProgressView("Rechecking source…")
+          ForEach(patches) { patch in
+            Text(verbatim: "− " + (patch.before == nil ? "/dev/null" : patch.path)).foregroundStyle(
+              Ink.danger)
+            Text(verbatim: "+ " + patch.destination).foregroundStyle(Ink.success)
+            if patch.valid {
+              Label(
+                patch.destination.lowercased().hasSuffix(".json")
+                  ? "JSON syntax passed" : "Path and text limits passed · No build run",
+                systemImage: "checkmark.shield"
+              ).foregroundStyle(Ink.success)
             } else {
-              Button("Apply to copy") { apply() }.buttonStyle(PrimaryAction()).disabled(
-                !patch.valid
-              ).accessibilityIdentifier("applyPatch")
+              Text(ProjectIssue.invalidJSON.rawValue).foregroundStyle(Ink.danger)
             }
-          }.padding().background(Ink.canvas)
-        }
+            LazyVStack(alignment: .leading, spacing: 0) {
+              ForEach(patch.lines.indices, id: \.self) { i in
+                let line = patch.lines[i]
+                let color =
+                  line.prefix == "+"
+                  ? Ink.success
+                  : line.prefix == "-" ? Ink.danger : line.prefix == "@" ? Ink.accent : Ink.title
+                HStack(alignment: .top, spacing: 8) {
+                  Text(verbatim: line.prefix).frame(width: 12)
+                  Text(verbatim: line.text).fixedSize(horizontal: false, vertical: true).frame(
+                    maxWidth: .infinity, alignment: .leading)
+                }.padding(5).foregroundStyle(color).background(
+                  color.opacity(line.prefix == " " ? 0 : 0.09))
+              }
+            }.font(.system(.footnote, design: .monospaced)).panel().accessibilityIdentifier(
+              "projectDiff")
+          }
+        }.padding(Ink.edge)
+      }.background(Ink.canvas).navigationTitle(
+        patches.count == 1
+          ? "Review · " + patches[0].tool.rawValue : "Review · \(patches.count) files"
+      )
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        Button("Reject", role: .destructive) {
+          work?.cancel()
+          dismiss()
+        }.accessibilityIdentifier("rejectPatch")
+      }
+      .safeAreaInset(edge: .bottom) {
+        VStack {
+          if let issue { Text(issue).foregroundStyle(Ink.danger) }
+          if work != nil {
+            ProgressView("Rechecking source…")
+          } else {
+            Button("Apply to copy") { apply() }.buttonStyle(PrimaryAction()).disabled(
+              !patches.allSatisfy(\.valid)
+            ).accessibilityIdentifier("applyPatch")
+          }
+        }.padding().background(Ink.canvas)
+      }
     }.onDisappear { work?.cancel() }.onChange(of: session.active) { _, active in
       if !active {
         work?.cancel()
@@ -288,7 +290,7 @@ private struct PatchReview: View {
         try Task.checkCancellation()
         guard session.active, !session.vault.locked else { throw ProjectIssue.denied }
         var next = project
-        try next.apply(patch)
+        try next.applyBatch(patches)
         try commit(next)
         dismiss()
       } catch {

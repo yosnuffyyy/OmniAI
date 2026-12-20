@@ -47,7 +47,32 @@ public struct Draft: Identifiable, Codable, Sendable {
   var displayText: String { conversation?.transcript ?? text }
 }
 
+struct SavedProject: Codable, Identifiable, Sendable {
+  let name: String
+  let project: CodeProject
+  var id: UUID { project.id }
+}
+
 public struct DraftShelf: Sendable {
+  private(set) var projects: [SavedProject] = []
+  mutating func storeProject(_ project: CodeProject, name: String) throws {
+    var list = projects.filter { $0.id != project.id }
+    list.insert(SavedProject(name: name, project: project), at: 0)
+    try Self.checkProjects(list)
+    projects = list
+  }
+  mutating func removeProject(_ id: UUID) { projects.removeAll { $0.id == id } }
+  private static func checkProjects(_ list: [SavedProject]) throws {
+    guard list.count <= 8, Set(list.map(\.id)).count == list.count,
+      try JSONEncoder().encode(list).count <= 6 * 1024 * 1024
+    else { throw ProjectIssue.archive }
+    for item in list {
+      guard !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        item.name.utf8.count <= 120
+      else { throw ProjectIssue.scope }
+      try item.project.validateArchive()
+    }
+  }
   public static let byteLimit = 32_768
   public static let capacity = 32
   public private(set) var entries: [Draft] = []
@@ -56,12 +81,13 @@ public struct DraftShelf: Sendable {
   private struct Snapshot: Codable {
     let version: Int
     let entries: [Draft]
+    let projects: [SavedProject]?
   }
 
   enum StorageError: Error { case invalid }
 
   func snapshot() throws -> Data {
-    try JSONEncoder().encode(Snapshot(version: 1, entries: entries))
+    try JSONEncoder().encode(Snapshot(version: 1, entries: entries, projects: projects))
   }
 
   init(snapshot: Data) throws {
@@ -76,6 +102,8 @@ public struct DraftShelf: Sendable {
           && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       })
     else { throw StorageError.invalid }
+    projects = record.projects ?? []
+    try Self.checkProjects(projects)
     entries = record.entries
   }
 

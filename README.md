@@ -64,6 +64,9 @@ Use native navigation and typography. Use the violet theme with adaptive graphit
 
 ### Phase 5 · Native projects
 
-Import a small folder from On My iPhone. Search names and file contents, edit or format JSON, and stage new files and renames. Review each change before applying to an in-memory copy. One undo checkpoint is available. Reopen the source folder if external changes block approval. Export approved files individually before closing or backgrounding. The original folder is never written by the project tools.
+Import a small folder from On My iPhone. Search names and file contents, edit or format JSON, and stage new files and renames. Review each change before applying to an in-memory copy. One undo checkpoint is available. Reopen the source folder if external changes block approval. With encrypted Library enabled, choose Save after applying changes or committing. Reopen saved copies from OmniCode. Unsaved edits disappear on close or background. The original folder is never written by the project tools.
 
-On eligible iOS 26 builds, Suggest an edit on device sends the task and current editor text to Apple's local model. The result can only propose replacement text. The app does not run imported code, grant shell access or send project text to chat providers. Only JSON receives syntax validation. Native A has no dependency on the future Unix or Linux runtimes.
+- The source editor colors common keywords, comments, numbers and strings. This is lexical highlighting. Only JSON has syntax validation.
+- Multi-file edits supports exact replacement and Apple Intelligence on eligible iOS 26 devices. Select 2–4 files with up to 3 KiB of combined text. Review the whole change set before applying. One undo restores the batch. No project data goes to a chat provider.
+- Git shows changes against the last local commit. Commit all supported files to a new main branch history and save the project. Export a [Git bundle](https://git-scm.com/docs/git-bundle) and open it with `git clone OmniCode.bundle`. The bundle includes all committed versions in plaintext. It excludes uncommitted work. Original .git metadata, remotes and credentials are never imported.
+- Native A does not execute project code or require the Unix or Linux runtimes.

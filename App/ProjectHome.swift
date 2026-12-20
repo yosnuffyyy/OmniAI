@@ -6,6 +6,9 @@ struct ProjectHome: View {
   @Environment(Session.self) private var session
   @State private var project: CodeProject?
   @State private var root: URL?
+  @State private var projectName = ""
+  @State private var saving = false
+  @State private var deleting: SavedProject?
   @State private var query = ""
   @State private var picking = false
   @State private var closing = false
@@ -22,13 +25,14 @@ struct ProjectHome: View {
           HStack {
             Glyph(symbol: "folder.fill")
             VStack(alignment: .leading) {
-              Text(root?.lastPathComponent ?? "Orbit sample").font(.headline).lineLimit(2)
+              Text(projectName).font(.headline).lineLimit(2)
               Text("\(project.files.count) files · Native A").font(.caption).foregroundStyle(
                 Ink.detail)
             }
             Spacer()
             Button("Close") { closing = true }
           }
+          projectActions(project)
           if !note.isEmpty {
             Label(note, systemImage: "checkmark.circle.fill").foregroundStyle(Ink.success)
               .accessibilityIdentifier("projectNotice")
@@ -87,7 +91,9 @@ struct ProjectHome: View {
             }
           }.panel().animation(effects.selection, value: paths)
           Label(
-            "Working copy only. Export files before closing or leaving the app.",
+            session.vault.enabled
+              ? "Save to keep files, Git history and undo after closing. Reopened copies are independent of the source folder."
+              : "Temporary copy. Enable encrypted Library in Settings to save projects.",
             systemImage: "lock.shield"
           ).font(.footnote).foregroundStyle(Ink.detail)
         } else {
@@ -108,18 +114,38 @@ struct ProjectHome: View {
       }
       .sheet(item: $focus) { selection in
         if let project {
-          ProjectEditor(project: project, path: selection.id, root: root) { next in
-            guard session.active, !session.vault.locked, self.project?.revision == project.revision
-            else { throw ProjectIssue.conflict }
-            self.project = next
-            query = ""
-            note = "Applied to working copy"
-            focus = nil
+          switch selection.id {
+          case "@git":
+            ProjectGit(project: project, accept: { try accept($0, from: project, git: true) })
+          case "@batch":
+            ProjectBatch(project: project, root: root, commit: { try accept($0, from: project) })
+          default:
+            ProjectEditor(
+              project: project, path: selection.id, root: root,
+              commit: { try accept($0, from: project) })
           }
         }
       }
+      .alert("Save encrypted project", isPresented: $saving) {
+        TextField("Project name", text: $projectName)
+        Button("Cancel", role: .cancel) {}
+        Button("Save") { saveProject() }
+      } message: {
+        Text(
+          "Includes all project files, previous versions in Git and one undo checkpoint. Saving updates this project on this iPhone."
+        )
+      }
       .confirmationDialog(
-        "Discard the working copy and undo history?", isPresented: $closing,
+        "Delete encrypted project and its history?",
+        isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+        titleVisibility: .visible, presenting: deleting
+      ) { item in
+        Button("Delete permanently", role: .destructive) {
+          session.vault.change({ $0.removeProject(item.id) })
+        }
+      }
+      .confirmationDialog(
+        "Close and discard any unsaved changes?", isPresented: $closing,
         titleVisibility: .visible
       ) {
         Button("Close project", role: .destructive) {
@@ -185,10 +211,11 @@ struct ProjectHome: View {
         }.buttonStyle(.bordered).accessibilityIdentifier("sampleProject")
       }
       if !note.isEmpty { Text(note).foregroundStyle(Ink.danger) }
+      savedProjects
       VStack(alignment: .leading, spacing: 10) {
         Label("Read-only import", systemImage: "lock.shield").font(.headline)
         Text(
-          "Choose a local folder with up to 32 supported text files. Hidden files and build folders are skipped. Files stay in memory until you close the project or background the app."
+          "Choose a local folder with up to 32 supported text files. Hidden files and build folders are skipped. Unsaved changes are cleared on close or background."
         ).font(.footnote)
         Text("File providers may download cloud folders. Choose On My iPhone to stay offline.")
           .font(.footnote)
@@ -214,6 +241,7 @@ struct ProjectHome: View {
         }
         try Task.checkCancellation()
         guard session.active, !session.vault.locked else { return }
+        projectName = url?.lastPathComponent ?? "Orbit sample"
         root = url
         project = next
       } catch {
@@ -221,6 +249,97 @@ struct ProjectHome: View {
           note = (error as? ProjectIssue)?.rawValue ?? ProjectIssue.denied.rawValue
         }
       }
+    }
+  }
+  @ViewBuilder private var savedProjects: some View {
+    if session.vault.enabled && !session.vault.shelf.projects.isEmpty {
+      Label("Encrypted projects", systemImage: "lock.fill").font(.headline)
+      ForEach(session.vault.shelf.projects) { item in
+        HStack {
+          Button {
+            root = nil
+            projectName = item.name
+            note = ""
+            query = ""
+            project = item.project
+          } label: {
+            HStack {
+              Glyph(symbol: "folder.fill")
+              VStack(alignment: .leading) {
+                Text(verbatim: item.name).font(.headline)
+                Text("\(item.project.files.count) files · \(item.project.commits.count) commits")
+                  .font(.caption).foregroundStyle(Ink.detail)
+              }
+              Spacer()
+            }
+          }.disabled(loading != nil)
+          Button("Delete project", systemImage: "trash", role: .destructive) { deleting = item }
+            .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+        }.padding(12).panel()
+      }
+    }
+  }
+
+  private func projectActions(_ current: CodeProject) -> some View {
+    let saved = session.vault.shelf.projects.contains {
+      $0.id == current.id && $0.project.revision == current.revision
+    }
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack {
+        Label("main", systemImage: "arrow.triangle.branch").font(.subheadline.monospaced().bold())
+        Spacer()
+        Text("\(current.changedPaths.count) changes").font(.caption.bold()).contentTransition(
+          .numericText())
+      }
+      HStack {
+        Button("Git") { focus = Selection(id: "@git") }.accessibilityIdentifier("projectGit")
+        Button("Multi-file") { focus = Selection(id: "@batch") }.accessibilityIdentifier(
+          "projectBatch")
+        Spacer()
+        Button(saved ? "Saved" : "Save", systemImage: saved ? "checkmark.circle.fill" : "lock.fill")
+        {
+          if session.vault.enabled {
+            saving = true
+          } else {
+            session.vault.message = "Enable encrypted Library in Settings, then return to save."
+          }
+        }.disabled(saved)
+      }.buttonStyle(.bordered).font(.subheadline)
+    }.foregroundStyle(.white).padding(14)
+      .background(
+        LinearGradient(
+          colors: [
+            Color(red: 0.17, green: 0.11, blue: 0.36), Color(red: 0.39, green: 0.20, blue: 0.73),
+          ], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 18)
+      )
+      .tint(.white).animation(effects.step, value: current.revision)
+  }
+
+  private func accept(_ next: CodeProject, from previous: CodeProject, git: Bool = false) throws {
+    guard session.active, !session.vault.locked, project?.revision == previous.revision else {
+      throw ProjectIssue.conflict
+    }
+    project = next
+    query = ""
+    note = git ? "Committed locally" : "Applied to working copy"
+    focus = nil
+  }
+
+  private func saveProject() {
+    guard let project, session.active, session.vault.enabled, !session.vault.locked,
+      !session.vault.busy
+    else { return }
+    let name = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty, name.utf8.count <= 120 else {
+      session.vault.message = "Use a project name of 1–120 bytes."
+      return
+    }
+    do {
+      var next = session.vault.shelf
+      try next.storeProject(project, name: name)
+      session.vault.change({ $0 = next }, completed: { note = "Saved to encrypted Library" })
+    } catch {
+      session.vault.message = (error as? ProjectIssue)?.rawValue ?? ProjectIssue.archive.rawValue
     }
   }
   private func undo() {

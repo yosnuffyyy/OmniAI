@@ -6,7 +6,7 @@
   struct VaultFile: Sendable {
     let file: URL
     private static let legacy = Data("OmniAI.Library.v1".utf8)
-    private static let maximum = 7 * 1024 * 1024
+    private static let maximum = 14 * 1024 * 1024
 
     func read(key: SymmetricKey) throws -> DraftShelf {
       let bytes = try ProtectedRecord.read(file, maximum: Self.maximum)
