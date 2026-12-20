@@ -19,7 +19,7 @@ args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi
 bash scripts/build-b.sh
-args+=("SWIFT_INCLUDE_PATHS=$PWD/RuntimeB" "OTHER_SWIFT_FLAGS=\$(inherited) -DOMNI_B" "OTHER_LDFLAGS=\$(inherited) $PWD/.build/omni-b/libOmniWASI.a")
+args+=("ARCHS=arm64" "ONLY_ACTIVE_ARCH=YES" "SWIFT_INCLUDE_PATHS=$PWD/RuntimeB" "OTHER_SWIFT_FLAGS=\$(inherited) -DOMNI_B" "OTHER_LDFLAGS=\$(inherited) $PWD/.build/omni-b/libOmniWASI.a")
 runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys;print(next(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["identifier"].endswith("iOS-18-5")))')
 model="iPhone 16 Pro Max"
 if [[ "$PHONE" == compact ]]; then model="iPhone SE (3rd generation)"; fi
