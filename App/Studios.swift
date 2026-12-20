@@ -64,7 +64,7 @@ struct Studios<Destination: View>: View {
 
 /// Small vector illustrations for the two visual tools. No generated media.
 struct StudioArtwork: View {
-  private var effects = Feedback()
+  var effects = Feedback()
   @State private var entered = false
   private var expanded: Bool { entered || effects.reduced }
   let kind: DraftKind

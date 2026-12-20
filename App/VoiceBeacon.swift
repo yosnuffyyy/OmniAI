@@ -4,7 +4,7 @@ import SwiftUI
 struct VoiceBeacon: View {
   let symbol: String
   let listening: Bool
-  private var effects = Feedback()
+  var effects = Feedback()
   @State private var shown = false
 
   var body: some View {

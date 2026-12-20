@@ -5,7 +5,7 @@ struct VoiceView: View {
   let session: Session
   @Environment(\.dismiss) private var dismiss
   @State private var voice = LiveVoice()
-  private var effects = Feedback()
+  var effects = Feedback()
   @State private var offline = true
   @State private var key = ""
   @State private var consent = false

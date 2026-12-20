@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct StudioControls: View {
-  private var effects = Feedback()
+  var effects = Feedback()
   let studio: Studio
   let prompt: String
   @Environment(Session.self) private var session

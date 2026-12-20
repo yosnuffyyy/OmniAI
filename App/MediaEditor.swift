@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MediaEditor: View {
-  private var effects = Feedback()
+  var effects = Feedback()
   let job: MediaJob
   let data: Data
   @Environment(Session.self) private var session
