@@ -1,0 +1,4 @@
+module OmniWASI {
+  header "OmniWASI.h"
+  export *
+}

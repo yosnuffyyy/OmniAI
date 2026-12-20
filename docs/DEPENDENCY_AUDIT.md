@@ -17,3 +17,5 @@ The [upstream inventory](../tools/upstreams.json) resolves 44 project URLs from 
 OSV found six advisories in the initial 68-package Semgrep Python installation. Five affected mcp 1.29.0, including two high severity, and one affected wcmatch 8.5.2. The upstream wrapper constrained both versions. Removed the wrapper and those two packages with pip in the dedicated environment. Remaining unused virtual environment files stay ignored. No changes to system Python.
 
 The installer now downloads only the hash-pinned Semgrep wheel without dependencies and extracts the native engine and DLLs. OSV found no issue for that one PyPI version. The check does not cover embedded DLLs or Swift code. The Semgrep rule detects console print calls only. Expand coverage as sensitive APIs appear.
+
+Phase 6 exception to the reference inventory above: WAMR 2.4.6 is pinned for experimental builds only. The guest is first-party C compiled with Clang. The Linux CI comparison uses the Ubuntu runner's authenticated distribution packages for QEMU user mode and multilib. Neither QEMU nor iSH ships in the app. See [runtime review](RUNTIME_B.md).

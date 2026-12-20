@@ -41,6 +41,11 @@ struct ProjectHome: View {
             Button("New file", systemImage: "doc.badge.plus") { focus = Selection(id: "") }
               .buttonStyle(.bordered)
             Spacer()
+            #if OMNI_B
+              Button("Terminal", systemImage: "terminal") { focus = Selection(id: "@terminal") }
+                .labelStyle(.iconOnly).buttonStyle(.bordered).accessibilityIdentifier(
+                  "terminalOpen")
+            #endif
             Button("Undo", systemImage: "arrow.uturn.backward") { undo() }.disabled(
               !project.canUndo
             )
@@ -115,6 +120,9 @@ struct ProjectHome: View {
       .sheet(item: $focus) { selection in
         if let project {
           switch selection.id {
+          #if OMNI_B
+            case "@terminal": TerminalView(files: project.files)
+          #endif
           case "@git":
             ProjectGit(project: project, accept: { try accept($0, from: project, git: true) })
           case "@batch":

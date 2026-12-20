@@ -115,6 +115,17 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["projectNotice"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.staticTexts["projectNotice"].label, "Last change undone")
     capture("Project files", app)
+    #if OMNI_B
+      tap(app.buttons["terminalOpen"])
+      tap(app.buttons["terminalAllow"])
+      tap(app.buttons["ls | wc -l"])
+      tap(app.buttons["terminalRun"])
+      let output = app.staticTexts["terminalOutput"]
+      XCTAssertTrue(output.waitForExistence(timeout: 10))
+      XCTAssertEqual(output.label.trimmingCharacters(in: .whitespacesAndNewlines), "3")
+      capture("Terminal", app)
+      tap(app.buttons["terminalDone"])
+    #endif
     tap(app.buttons["projectGit"])
     XCTAssertTrue(app.navigationBars["Git"].waitForExistence(timeout: 10))
     capture("Git status", app)

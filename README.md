@@ -70,3 +70,7 @@ Import a small folder from On My iPhone. Search names and file contents, edit or
 - Multi-file edits supports exact replacement and Apple Intelligence on eligible iOS 26 devices. Select 2–4 files with up to 3 KiB of combined text. Review the whole change set before applying. One undo restores the batch. No project data goes to a chat provider.
 - Git shows changes against the last local commit. Commit all supported files to a new main branch history and save the project. Export a [Git bundle](https://git-scm.com/docs/git-bundle) and open it with `git clone OmniCode.bundle`. The bundle includes all committed versions in plaintext. It excludes uncommitted work. Original .git metadata, remotes and credentials are never imported.
 - Native A does not execute project code or require the Unix or Linux runtimes.
+
+### Phase 6 · Experimental OmniCode B
+
+In the experimental simulator build, open OmniCode → Try sample project → Terminal and grant read access. Try `find . | grep swift`, `cat README.md | wc -w` or `ls | wc -l`. The terminal operates on the current working copy. History is temporary. Normal builds retain native A without the guest. See [runtime comparison and build instructions](docs/RUNTIME_B.md).

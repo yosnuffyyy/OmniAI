@@ -13,6 +13,22 @@ concurrency:
   group: ui-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  compare-b:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Build isolated comparison fixtures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-multilib qemu-user time
+          bash scripts/build-b.sh
+          gcc -m32 -static -Os RuntimeB/filter.c -o .build/omni-b/filter32
+          qemu-i386 --version
+      - name: Compare text filters
+        run: python3 RuntimeB/compare.py
   offline-voice:
     runs-on: macos-15
     timeout-minutes: 15

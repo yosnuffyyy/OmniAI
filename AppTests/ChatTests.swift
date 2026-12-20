@@ -229,3 +229,30 @@ final class ProjectReaderTests: XCTestCase {
     XCTAssertThrowsError(try ProjectReader.read(folder))
   }
 }
+
+#if OMNI_B
+  final class TerminalTests: XCTestCase {
+    func testWASICommands() async throws {
+      let files = ["a.txt": "β\nred\nred\nblue"]
+      for (line, expected) in [
+        ("cat a.txt | wc -l", "3\n"), ("head -n 1 a.txt", "β\n"), ("tail -n 1 a.txt", "blue"),
+        ("grep red a.txt | uniq", "red\n"), ("sort a.txt | uniq | wc -w", "3\n"),
+        ("wc -c a.txt", "15\n"),
+      ] {
+        let actual = try await WASIFilter.run(TerminalPlan(line, files: files))
+        XCTAssertEqual(actual.0, expected)
+        XCTAssertEqual(actual.1, 0)
+      }
+      let none = try await WASIFilter.run(TerminalPlan("grep missing a.txt", files: files))
+      XCTAssertEqual(none.1, 1)
+      do {
+        let query = "grep " + String(repeating: "a", count: 200) + "b a.txt"
+        _ = try await WASIFilter.run(
+          TerminalPlan(query, files: ["a.txt": String(repeating: "a", count: 32768)]))
+        XCTFail("Instruction cap must stop excessive work")
+      } catch TerminalIssue.guest {}
+      let clean = try await WASIFilter.run(TerminalPlan("cat b.txt", files: ["b.txt": "fresh"]))
+      XCTAssertEqual(clean.0, "fresh")
+    }
+  }
+#endif

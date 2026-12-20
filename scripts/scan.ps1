@@ -4,7 +4,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 Push-Location (Split-Path $PSScriptRoot)
 try {
     .local/bin/gitleaks git --redact .
-    foreach ($target in 'App','AppTests','ChatServices','Core','UITests','Tests','tools','scripts','docs','Package.swift') {
+    foreach ($target in 'App','AppTests','ChatServices','Core','UITests','Tests','RuntimeB','tools','scripts','docs','Package.swift') {
         .local/bin/gitleaks dir --redact $target
     }
     .local/bin/trivy fs --disable-telemetry --offline-scan --scanners secret --skip-dirs .local --skip-dirs .agents --skip-dirs .build --exit-code 1 .
