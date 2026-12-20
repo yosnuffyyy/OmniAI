@@ -44,8 +44,7 @@ struct WorkspaceView: View {
         }.navigationTitle("Create")
       }.tabItem { Label("Create", systemImage: "wand.and.stars") }.tag(1)
       NavigationStack {
-        DraftEditor(kind: .json, text: draft(.json)).navigationTitle("OmniCode")
-          .navigationBarTitleDisplayMode(.inline)
+        ProjectHome(json: draft(.json)).id(session.projectEpoch)
       }.tabItem { Label("OmniCode", systemImage: "chevron.left.forwardslash.chevron.right") }.tag(2)
       NavigationStack {
         DraftLibrary(shelf: shelf, session: session, openChat: { selected = 0 }).navigationTitle(

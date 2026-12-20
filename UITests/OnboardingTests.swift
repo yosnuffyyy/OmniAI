@@ -101,6 +101,21 @@ final class OnboardingTests: XCTestCase {
     }
     tap(tabs.buttons["OmniCode"])
     capture("Code", app)
+    tap(app.buttons["sampleProject"])
+    let config = app.buttons["project.config.json"]
+    tap(config)
+    tap(app.buttons["formatProject"])
+    capture("Project diff", app)
+    tap(app.buttons["rejectPatch"])
+    XCTAssertTrue(app.buttons["formatProject"].waitForExistence(timeout: 10))
+    tap(app.buttons["formatProject"])
+    tap(app.buttons["applyPatch"])
+    XCTAssertTrue(app.staticTexts["projectNotice"].waitForExistence(timeout: 12))
+    tap(app.buttons["undoPatch"])
+    XCTAssertTrue(app.staticTexts["projectNotice"].waitForExistence(timeout: 10))
+    XCTAssertEqual(app.staticTexts["projectNotice"].label, "Last change undone")
+    capture("Project files", app)
+    tap(app.buttons["jsonTool"])
     tap(app.buttons["Check and format"])
     XCTAssertTrue(
       app.staticTexts["Check the JSON syntax and the 32 KB size limit."].waitForExistence(

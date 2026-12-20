@@ -27,3 +27,9 @@ Automated file tests exercise round trips, changed ciphertext, rejected wrong ke
 ### Local editing
 
 Image adjustments run in memory. Native audio and movie codecs use a protected, backup-excluded working directory in the app temporary container. These transient copies are readable by the unlocked app and rely on iOS file protection. They are removed after processing with another cleanup on launch. Saved copies use a new encrypted attachment and preserve the original. No editor uploads or automatic exports. Verify cleanup after termination and device lock on hardware.
+
+### OmniCode working copies
+
+A selected folder is read under a temporary security scope. A fresh read checks supported source files again before approval. Working text and one undo checkpoint stay in memory until close, lock or background. No persistent folder permission is saved. Individual exports leave this boundary. Files providers can use their own network connection, so use On My iPhone for offline work.
+
+Native A accepts up to 32 UTF-8 files of 32 KiB and 1,000 lines each, 256 KiB total, five nested directories and 512 visited entries. Paths use ASCII letters, digits, spaces, underscores, dots and hyphens. Hidden entries, common build directories and unsupported extensions are skipped. Link traversal, ambiguous file names, nonregular files and bidirectional controls are rejected.

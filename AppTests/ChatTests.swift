@@ -206,3 +206,26 @@ final class CreationTests: XCTestCase {
     XCTAssertEqual(duration.seconds, 0.5, accuracy: 0.1)
   }
 }
+
+final class ProjectReaderTests: XCTestCase {
+  func testScopedImport() throws {
+    let manager = FileManager.default
+    let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? manager.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("sample.json")
+    try Data("[1,2]".utf8).write(to: file)
+    try Data("ignore".utf8).write(to: folder.appendingPathComponent(".hidden.txt"))
+    let project = try ProjectReader.read(folder)
+    XCTAssertEqual(project.files, ["sample.json": "[1,2]"])
+    let staged = try project.stage(.format, "sample.json", value: "")
+    XCTAssertTrue(staged.valid)
+    XCTAssertEqual(try Data(contentsOf: file), Data("[1,2]".utf8))
+    try Data("[]".utf8).write(to: file)
+    let updated = try ProjectReader.read(folder)
+    XCTAssertThrowsError(try project.checkSource(updated.files))
+    let link = folder.appendingPathComponent("alias.json")
+    try manager.createSymbolicLink(at: link, withDestinationURL: file)
+    XCTAssertThrowsError(try ProjectReader.read(folder))
+  }
+}

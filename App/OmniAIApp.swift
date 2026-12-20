@@ -42,12 +42,14 @@ final class Session: ChatPolicy {
   private let preference = PrivacyPreference()
   private let gate = RequestGate()
   let chat = LiveChat()
+  private(set) var projectEpoch = UUID()
   var active = false
   var canUseCloud: Bool {
     active && stage == .workspace && !offline && !saving && !vault.locked && !saveFailed
   }
 
   func suspend() {
+    projectEpoch = UUID()
     active = false
     chat.disconnect()
     vault.lock()

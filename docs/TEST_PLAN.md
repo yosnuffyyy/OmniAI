@@ -48,3 +48,7 @@ The workload size and run count are proposed starting points. No performance num
 ### Phase 4 editing and on-device voice
 
 Run synthetic JPEG, WAV and H.264 edits on both simulators. Check dimensions, waveform, output duration, separate Library identities, and fail-closed voice eligibility on unsupported builds. The iOS 26 SDK job compiles the physical-device target. On a supported phone install US English speech assets first, then enable airplane mode and Offline Only. Verify two contextual turns, speech interruption, permission denial, background shutdown and no network traffic. Repeat without the model and expect no fallback. Check protected editing scratch files after lock and a forced exit. With separate approval, test ElevenLabs playback, account billing and retention. Never put account keys into CI.
+
+### Phase 5 · Native project acceptance
+
+Run the sample with no account. Reject the first JSON formatting diff, approve the second and undo it. Exercise denied paths, collisions, oversized files, invalid JSON, stale revisions, source mutations and links with synthetic projects. Check both simulator sizes and compile the local model code separately. On a phone test Files access denial, a changed source between review and apply, explicit export, lock and background cleanup. Test adversarial file instructions with Apple Intelligence in airplane mode. Confirm that no file or tool outside the selected text is reachable.

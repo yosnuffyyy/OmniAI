@@ -20,7 +20,7 @@ Open `OmniAI.xcodeproj` in Xcode 16 or later and choose an iPhone simulator runn
 
 1. Draft a question in **Chat** or a brief in one of the five **Create** studios.
 2. Select **Add to Library**. Search by text, filter by type, star a favorite or change the sort order. Swipe left and confirm to remove a draft.
-3. Check JSON in **OmniCode**. Use sample data. Review the formatted result before reuse because numeric values or duplicate keys may change during parsing.
+3. Open **OmniCode → Try sample project**. Choose config.json, tap Format and review the diff. Apply to the working copy, then undo. For the standalone formatter, tap JSON in OmniCode. Use sample data. Review the formatted result before reuse because numeric values or duplicate keys may change during parsing.
 4. Open **Settings → Privacy Center** to review Offline Only. You can also clear the session from Settings.
 
 **Temporary by default.** On a passcode-protected iPhone, choose **Settings → Enable encrypted Library** to keep current and future Library entries. Unsaved editor text disappears on lock. Once enabled, the app locks in the background or via **Lock now**. Removing your passcode can make the Library unrecoverable. Read [storage and recovery](docs/STORAGE.md) before enabling. Use synthetic content during testing.
@@ -61,3 +61,9 @@ Use native navigation and typography. Use the violet theme with adaptive graphit
 - [Provider access and billing](docs/PROVIDER_MATRIX.md)
 - [AltStore PAL and runtime decisions](docs/COMPLIANCE_MATRIX.md)
 - [Development environment](docs/TOOLCHAIN.md)
+
+### Phase 5 · Native projects
+
+Import a small folder from On My iPhone. Search names and file contents, edit or format JSON, and stage new files and renames. Review each change before applying to an in-memory copy. One undo checkpoint is available. Reopen the source folder if external changes block approval. Export approved files individually before closing or backgrounding. The original folder is never written by the project tools.
+
+On eligible iOS 26 builds, Suggest an edit on device sends the task and current editor text to Apple's local model. The result can only propose replacement text. The app does not run imported code, grant shell access or send project text to chat providers. Only JSON receives syntax validation. Native A has no dependency on the future Unix or Linux runtimes.
