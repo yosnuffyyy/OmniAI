@@ -10,7 +10,7 @@
       buildPhases = (B10000000000000000000004);
       buildRules = ();
       dependencies = (B10000000000000000000008);
-      fileSystemSynchronizedGroups = (B10000000000000000000002);
+      fileSystemSynchronizedGroups = (B10000000000000000000002, A10000000000000000000004);
       name = OmniAIUITests;
       productName = OmniAIUITests;
       productReference = B10000000000000000000003;

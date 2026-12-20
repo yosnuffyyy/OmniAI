@@ -6,3 +6,6 @@ rules:
     pattern-either:
       - pattern: print(...)
       - pattern: debugPrint(...)
+      - pattern: NSLog(...)
+      - pattern: dump(...)
+      - pattern: os_log(...)

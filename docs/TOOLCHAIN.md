@@ -13,4 +13,4 @@ Use `PHONE=compact bash scripts/check-apple.sh` or `PHONE=max bash scripts/check
 
 GitHub Actions runs both profiles on macOS 15. The compact profile uses iPhone SE (3rd generation) and the dark profile uses iPhone 16 Pro Max. The Windows Source checks job restores pinned scanners on a clean machine. It uses public downloads and local comparison against the OSV database. Application source is never submitted to a scanner service.
 
-Windows Swift 6.4.4 can discover zero Release tests with the default build system. The Windows check script uses the deprecated native build system for Release and rejects runs with fewer than fifteen tests. The Mac script also requires the CryptoKit file test, bringing the minimum to sixteen. Recheck this workaround on upgrades.
+Windows Swift 6.4.4 can discover zero Release tests with the default build system. The Windows check script uses the deprecated native build system for Release and rejects runs with fewer than seventeen tests. The Mac script also requires the CryptoKit lifecycle, migration and attachment tests, bringing the minimum to twenty. Recheck this workaround on upgrades.

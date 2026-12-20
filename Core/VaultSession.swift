@@ -78,7 +78,10 @@ final class LibraryVault {
           message = "Authentication didn’t finish. Try again when you’re ready."
         default:
           await store.lock()
-          if (try? await store.configured()) != false {
+          // A failed erase can leave no visible store while the previous UI still holds drafts.
+          let configured = try? await store.configured()
+          if enabled || configured != false {
+            epoch = UUID()
             enabled = true
             locked = true
             shelf = DraftShelf()
@@ -90,19 +93,21 @@ final class LibraryVault {
     }
   }
 
+  @discardableResult
   func change(_ update: (inout DraftShelf) -> Void, completed: @escaping @MainActor () -> Void = {})
+    -> Task<Void, Never>?
   {
-    guard !busy, !locked else { return }
+    guard !busy, !locked else { return nil }
     var next = shelf
     update(&next)
     if !enabled {
       shelf = next
       completed()
-      return
+      return nil
     }
     let start = revision
     busy = true
-    Task {
+    return Task {
       defer { busy = false }
       do {
         try await store.save(next)

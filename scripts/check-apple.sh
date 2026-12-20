@@ -5,8 +5,10 @@ xcodebuild -version
 swift --version
 logs=$(mktemp -d)
 swift test 2>&1 | tee "$logs/core"
-grep -Eq 'Test run with (1[6-9]|[2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
-grep -q 'encryptedLibraryLifecycle() passed' "$logs/core"
+grep -Eq 'Test run with ([2-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
+for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft; do
+  grep -Fq "$name() passed" "$logs/core"
+done
 args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi
@@ -22,3 +24,5 @@ if [[ "$PHONE" == max ]]; then xcrun simctl ui "$device" appearance dark; fi
 xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device,arch=arm64" \
   -parallel-testing-enabled NO -resultBundlePath Results.xcresult test-without-building | tee "$logs/ui"
 grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$logs/ui"
+grep -Eq 'Test Case .*testProtectedLibraryAndAttachments.* passed' "$logs/ui"
+grep -Eq 'Test Case .*testFirstLaunch.* passed' "$logs/ui"

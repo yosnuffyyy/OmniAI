@@ -89,33 +89,33 @@ actor VaultStore: VaultStorage {
       item[kSecAttrAccessControl as String] = control
       item[kSecValueData as String] = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
       guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.storage }
+      let secret: SymmetricKey
+      var createdDirectory: URL?
       do {
-        let secret = try load(context)
-        var url = try directory()
+        secret = try load(context)
+        let url = try directory()
         try FileManager.default.createDirectory(
           at: url, withIntermediateDirectories: false,
           attributes: [.protectionKey: FileProtectionType.complete])
-        var flags = URLResourceValues()
-        flags.isExcludedFromBackup = true
-        try url.setResourceValues(flags)
-        guard
-          try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
-        else { throw Failure.storage }
+        createdDirectory = url
+        try VaultFile.protectDirectory(url)
         let file = try database()
         try file.write(shelf, key: secret)
-        let verified = try file.read(key: secret)
-        key = secret
-        return verified
       } catch {
-        // No prior vault existed. Keep any committed ciphertext and key for recovery.
-        if let file = try? database(), !FileManager.default.fileExists(atPath: file.file.path) {
-          try? FileManager.default.removeItem(at: file.file.deletingLastPathComponent())
-          SecItemDelete(identity as CFDictionary)
+        // Only roll back this attempt, before atomic write completion.
+        if let createdDirectory { try FileManager.default.removeItem(at: createdDirectory) }
+        guard SecItemDelete(identity as CFDictionary) == errSecSuccess else {
+          throw Failure.storage
         }
         throw error
       }
+      // Preserve committed ciphertext and its key even when verification fails.
+      let verified = try database().read(key: secret)
+      key = secret
+      return verified
     case .unlock:
       let secret = try load(context)
+      try VaultFile.protectDirectory(directory())
       let shelf = try database().read(key: secret)
       key = secret
       return shelf

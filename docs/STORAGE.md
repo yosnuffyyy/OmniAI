@@ -12,9 +12,11 @@ The key requires [user presence](https://developer.apple.com/documentation/secur
 
 - The store creates a random 256-bit key in a separate, non-synchronizing Keychain item. The unlocked session retains a working key. Lock drops it and invalidates pending authentication. Swift and OS memory copies cannot be guaranteed to be overwritten.
 - A single bounded record database holds at most 32 entries of 32 KiB each. CryptoKit AES-GCM authenticates the versioned snapshot with a fixed application and format identifier. The file contains the combined nonce, ciphertext and tag. Atomic replacement writes ciphertext only. There is no separate plaintext index or journal.
-- The LibraryVault folder in Application Support is marked excluded from backup. Creation checks the flag and requests complete file protection. The stored schema is v1. There is no older persisted Library format. Unknown versions and malformed records fail closed. Authentication does not protect against restoration of an older valid snapshot.
+- The LibraryVault folder in Application Support is marked excluded from backup. Creation checks the flag and requests complete file protection. The record schema remains v1. On first successful unlock of an original file, authentication and schema checks precede atomic migration to the v2 envelope. A fresh 32-byte salt per write and separate Library and attachment contexts feed CryptoKit HKDF-SHA256. Each write uses a new derived AES-256-GCM key and authenticates the header. Decryption is checked before replacement. The Keychain root does not rotate on save. Unknown versions and malformed records fail closed. Authentication does not protect against restoration of an older valid snapshot.
 - Clearing drafts writes an empty Library while retaining the key. Erase encrypted Library requires confirmation and device authentication, removes the key and directory, then returns to temporary mode. Partial failures may require retrying erase. A surviving key without a file, including after reinstall, needs explicit cleanup. Flash blocks, screenshots and external copies cannot be recalled.
 - On read errors, retry with the phone unlocked. Never erase a Library you still need. Missing keys and damaged files may be unrecoverable.
+
+The file layer supports encrypted attachments up to 8 MiB each. A native UUID binds each file to its identity. The preview has no media import or generation UI. Large streaming files and changing the root key are separate work.
 
 ## Device acceptance checklist
 
