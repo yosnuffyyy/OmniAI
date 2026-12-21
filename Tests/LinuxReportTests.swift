@@ -14,3 +14,38 @@ import Testing
     #expect(LinuxReport(Data(invalid.utf8)) == nil)
   }
 }
+
+@Test func linuxDiskLifecycle() throws {
+  let original = Data(repeating: 0, count: LinuxDisk.size)
+  var disk = original
+  disk[0] = 77
+  disk[disk.count - 1] = 88
+  let saved = try LinuxDisk(base: original, disk: disk)
+  var shelf = DraftShelf()
+  shelf.linuxDisk = saved
+  shelf.secondLinuxDisk = try LinuxDisk(base: original, disk: original)
+  var reopened = try DraftShelf(snapshot: shelf.snapshot())
+  let restored = try #require(reopened.linuxDisk)
+  reopened.linuxDisk = nil
+  let retained = try DraftShelf(snapshot: reopened.snapshot())
+  #expect(retained.linuxDisk == nil)
+  #expect(try retained.secondLinuxDisk?.restore(base: original) == original)
+  #expect(try restored.restore(base: original) == disk)
+  #expect(throws: LinuxFailure.self) { try restored.restore(base: Data()) }
+  #expect(throws: LinuxFailure.self) {
+    try LinuxDisk(base: original, disk: Data(repeating: 1, count: LinuxDisk.size))
+  }
+  let legacy = try DraftShelf(snapshot: Data(#"{"version":1,"entries":[]}"#.utf8))
+  #expect(legacy.linuxDisk == nil)
+}
+
+@Test func linuxConsolePolicy() throws {
+  #expect(try LinuxCommand("uname -sm").line == "/bin/busybox uname -sm")
+  #expect(try LinuxCommand("write note hello world").line == "echo 'hello world' > /omni_note")
+  for line in [
+    "", "sh", "cat ../files", "write ../x y", "echo hi; ls", "write f a'b", "cat /dev/zero",
+    "uname\nid", "write f $(id)", "poweroff", "write x " + String(repeating: "a", count: 256),
+  ] {
+    #expect(throws: LinuxFailure.self) { try LinuxCommand(line) }
+  }
+}

@@ -64,3 +64,5 @@ Check Python inline and project execution, error status before downstream filter
 ### Phase 7 · First boot acceptance
 
 Given a pinned clean root and no projects, start two fresh RV64 interpreter processes. Require Linux architecture output, a synced file, clean power-off, rejection of modified disk changes and the same file after authenticated disk recovery. Abort on excess time, console, memory or disk use. Reject malformed counters. Show both runs on compact and large simulators. Phone execution, interruption, key lifecycle and distribution require separate evidence.
+
+For embedded C, verify the same C bridge on Linux and arm64 simulators, exercise interactive input and shutdown on both profiles and require the unsigned iPhone build. Write a synthetic marker, save the disk through VaultFile, reopen with a fresh guest, verify the marker and reject modified ciphertext. Check old Library snapshots, disk independence, erase and page limits. Before release, exercise passcode lock, interruption during save, cancellation and resource pressure on physical hardware.

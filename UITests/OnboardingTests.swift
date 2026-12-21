@@ -115,13 +115,25 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["projectNotice"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.staticTexts["projectNotice"].label, "Last change undone")
     capture("Project files", app)
-    #if OMNI_C_REPORT
+    #if OMNI_C
       tap(app.buttons["linuxLab"])
-      XCTAssertTrue(app.staticTexts["bootDuration"].waitForExistence(timeout: 10))
-      tap(app.segmentedControls.buttons["Recovery"])
-      XCTAssertTrue(app.staticTexts["Saved test file recovered"].waitForExistence(timeout: 10))
-      capture("Linux Lab", app)
-      tap(app.buttons["labDone"])
+      tap(app.buttons["linuxBoot"])
+      XCTAssertTrue(app.staticTexts["Linux riscv64"].waitForExistence(timeout: 20))
+      tap(app.buttons["ls /"])
+      tap(app.buttons["linuxSend"])
+      XCTAssertTrue(app.staticTexts["$ ls /"].waitForExistence(timeout: 10))
+      capture("Linux console", app)
+      tap(app.buttons["linuxShutdown"])
+      XCTAssertTrue(app.staticTexts["Temporary session ended."].waitForExistence(timeout: 15))
+      #if OMNI_C_REPORT
+        tap(app.buttons["linuxReport"])
+        XCTAssertTrue(app.staticTexts["bootDuration"].waitForExistence(timeout: 10))
+        tap(app.segmentedControls.buttons["Recovery"])
+        XCTAssertTrue(app.staticTexts["Saved test file recovered"].waitForExistence(timeout: 10))
+        capture("Linux Lab", app)
+        tap(app.buttons["labDone"])
+      #endif
+      tap(app.buttons["consoleDone"])
     #endif
     #if OMNI_B
       tap(app.buttons["terminalOpen"])

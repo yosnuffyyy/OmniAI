@@ -13,6 +13,7 @@ emu=tinyemu-2019-12-21
 guest=diskimage-linux-riscv-2018-09-23
 fetch "$emu" be8351f2121819b3172fcedce5cb1826fa12c87da1b7ed98f269d3e802a05555
 fetch "$guest" 808ecc1b32efdd76103172129b77b46002a616dff2270664207c291e4fde9e14
+bash scripts/build-c.sh linux "$work/$emu" "$work/$guest"
 make -C "$work/$emu" -j2 CONFIG_SLIRP= CONFIG_INT128= CONFIG_X86EMU= CONFIG_SDL= CONFIG_FS_NET= temu
 /usr/bin/python3 -B -m unittest discover -s RuntimeC
 # Isolate the network, then drop privileges before running any guest code.

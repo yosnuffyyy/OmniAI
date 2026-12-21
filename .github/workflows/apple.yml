@@ -44,6 +44,8 @@ jobs:
           persist-credentials: false
       - name: Compile on-device voice with iOS 26 SDK
         run: xcodebuild -project OmniAI.xcodeproj -scheme OmniAI -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+      - name: Link experimental Linux for arm64 iPhone
+        run: bash scripts/build-device-c.sh
   linux-guest:
     runs-on: ubuntu-24.04
     timeout-minutes: 6

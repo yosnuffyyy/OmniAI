@@ -77,4 +77,4 @@ In the experimental simulator build, open OmniCode → Try sample project → Te
 
 ### Phase 7 · Linux Lab
 
-The experimental simulator build in GitHub Actions adds **OmniCode → Linux Lab**. Compare first boot and recovery from the same workflow run. The guest runs on a disposable Linux runner. The simulator displays measurements only. Normal builds contain neither the guest nor the report. See [experiment and limitations](docs/RUNTIME_C.md).
+In the experimental iOS build, open **OmniCode → Linux console** and boot a temporary session or choose one of two encrypted Library disks. Try `uname -sm`, `write note hello`, then `cat note`. Use Save & shut down before leaving, then resume the disk to recover your file. A fresh boot restores files only. The simulator also includes a separate CI reference report. Normal Release builds omit the interpreter and images. See [build and safety limits](docs/RUNTIME_C.md).

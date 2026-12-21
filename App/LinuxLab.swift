@@ -20,7 +20,7 @@
               VStack(alignment: .leading, spacing: 12) {
                 Label("OmniCode C · RISC-V 64", systemImage: "cpu.fill").font(.headline)
                 Text("Linux boot report").font(.title.bold())
-                Text("Measured on GitHub Actions. No Linux guest runs on this phone.").font(
+                Text("Reference run on GitHub Actions. Device timings vary.").font(
                   .subheadline)
               }.frame(maxWidth: .infinity, alignment: .leading).padding(18).foregroundStyle(.white)
                 .background(

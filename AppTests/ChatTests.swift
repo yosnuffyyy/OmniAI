@@ -271,3 +271,33 @@ final class ProjectReaderTests: XCTestCase {
     }
   }
 #endif
+
+#if OMNI_C
+  final class LinuxMachineTests: XCTestCase {
+    func testEncryptedLinuxReboot() async throws {
+      let vm = LinuxMachine()
+      let boot = try await vm.boot(nil)
+      XCTAssertEqual(boot, "Linux riscv64")
+      _ = try await vm.send(LinuxCommand("write note privatefixture123"))
+      let snapshot = try await vm.shutdown()
+      var shelf = DraftShelf()
+      shelf.linuxDisk = snapshot
+      let file = VaultFile(
+        file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+      defer { try? FileManager.default.removeItem(at: file.file) }
+      let key = SymmetricKey(size: .bits256)
+      try file.write(shelf, key: key)
+      let saved = try file.read(key: key)
+      let next = LinuxMachine()
+      _ = try await next.boot(try XCTUnwrap(saved.linuxDisk))
+      let response = try await next.send(LinuxCommand("cat note"))
+      XCTAssertTrue(response.contains("privatefixture123"))
+      _ = try await next.shutdown()
+      var data = try Data(contentsOf: file.file)
+      XCTAssertNil(data.range(of: Data("privatefixture123".utf8)))
+      data[data.count - 1] ^= 1
+      try data.write(to: file.file)
+      XCTAssertThrowsError(try file.read(key: key))
+    }
+  }
+#endif

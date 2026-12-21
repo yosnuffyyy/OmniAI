@@ -54,6 +54,8 @@ struct SavedProject: Codable, Identifiable, Sendable {
 }
 
 public struct DraftShelf: Sendable {
+  var linuxDisk: LinuxDisk?
+  var secondLinuxDisk: LinuxDisk?
   private(set) var projects: [SavedProject] = []
   mutating func storeProject(_ project: CodeProject, name: String) throws {
     var list = projects.filter { $0.id != project.id }
@@ -82,12 +84,17 @@ public struct DraftShelf: Sendable {
     let version: Int
     let entries: [Draft]
     let projects: [SavedProject]?
+    let linuxDisk: LinuxDisk?
+    let secondLinuxDisk: LinuxDisk?
   }
 
   enum StorageError: Error { case invalid }
 
   func snapshot() throws -> Data {
-    try JSONEncoder().encode(Snapshot(version: 1, entries: entries, projects: projects))
+    try JSONEncoder().encode(
+      Snapshot(
+        version: 1, entries: entries, projects: projects, linuxDisk: linuxDisk,
+        secondLinuxDisk: secondLinuxDisk))
   }
 
   init(snapshot: Data) throws {
@@ -102,6 +109,11 @@ public struct DraftShelf: Sendable {
           && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       })
     else { throw StorageError.invalid }
+    guard record.linuxDisk?.valid != false, record.secondLinuxDisk?.valid != false else {
+      throw StorageError.invalid
+    }
+    linuxDisk = record.linuxDisk
+    secondLinuxDisk = record.secondLinuxDisk
     projects = record.projects ?? []
     try Self.checkProjects(projects)
     entries = record.entries
