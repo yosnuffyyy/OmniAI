@@ -320,6 +320,14 @@ final class ProjectReaderTests: XCTestCase {
       let weights = try XCTUnwrap(bundle.url(forResource: "stories260K", withExtension: "bin"))
       let tokenizer = try XCTUnwrap(bundle.url(forResource: "tok512", withExtension: "bin"))
       try await store.importFiles([tokenizer, weights])
+      try await store.remove()
+      let partial = directory.appendingPathComponent(LocalModel.story.fileName + ".part")
+      try Data(contentsOf: weights).prefix(524288).write(to: partial)
+      let restarted = StoryStore(directory: directory, transferProtocol: ModelFixtureProtocol.self)
+      let state = await restarted.status(.story)
+      XCTAssertEqual(state, .partial(524288))
+      try await restarted.download(.story, allowed: { true }, progress: { _ in })
+      XCTAssertFalse(FileManager.default.fileExists(atPath: partial.path))
       var bad = try Data(contentsOf: weights)
       bad[99] ^= 1
       do {
@@ -334,6 +342,18 @@ final class ProjectReaderTests: XCTestCase {
       let reply = try XCTUnwrap(session.chat.turns.last)
       XCTAssertEqual(reply.answer.state, .completed)
       XCTAssertTrue(reply.answer.text.hasPrefix(" a time, there was"))
+      let history = try XCTUnwrap(session.chat.snapshot)
+      var library = DraftShelf()
+      XCTAssertNotNil(library.saveChat(history, replacing: nil))
+      let encrypted = VaultFile(file: directory.appendingPathComponent("local.sealed"))
+      let key = SymmetricKey(size: .bits256)
+      try encrypted.write(library, key: key)
+      session.chat.disconnect()
+      let item = try XCTUnwrap(encrypted.read(key: key).entries.first)
+      XCTAssertFalse(session.chat.resume(item))
+      try await session.chat.selectLocal(.story, session: session)
+      XCTAssertTrue(session.chat.resume(item))
+      XCTAssertEqual(session.chat.turns.first?.answer.text, reply.answer.text)
       XCTAssertTrue(session.chat.sendLocal("Once", session: session))
       let late = session.chat.operation
       session.suspend()
@@ -342,7 +362,7 @@ final class ProjectReaderTests: XCTestCase {
       XCTAssertNil(session.chat.local)
       XCTAssertFalse(session.localWork.busy)
       try await store.remove()
-      let after = await store.state()
+      let after = await store.status(.story)
       XCTAssertEqual(after, .missing)
       do {
         try await store.download(allowed: { false }, progress: { _ in XCTFail("Denied download") })
@@ -353,5 +373,35 @@ final class ProjectReaderTests: XCTestCase {
       XCTAssertFalse(
         StoryStore.permitted(try XCTUnwrap(URL(string: "http://huggingface.co/model"))))
     }
+  }
+#endif
+
+#if OMNI_MODEL_FIXTURE
+  private final class ModelFixtureProtocol: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+      do {
+        guard let url = request.url,
+          let local = Bundle(for: ModelFixtureProtocol.self).url(
+            forResource: url.deletingPathExtension().lastPathComponent, withExtension: "bin")
+        else { throw LocalIssue.invalid }
+        let data = try Data(contentsOf: local)
+        let start = url.lastPathComponent == "stories260K.bin" ? 524288 : 0
+        guard request.value(forHTTPHeaderField: "Range") == (start > 0 ? "bytes=524288-" : nil),
+          data.count > start
+        else { throw LocalIssue.invalid }
+        var headers = ["Content-Length": String(data.count - start)]
+        if start > 0 { headers["Content-Range"] = "bytes \(start)-\(data.count-1)/\(data.count)" }
+        guard
+          let response = HTTPURLResponse(
+            url: url, statusCode: start > 0 ? 206 : 200, httpVersion: nil, headerFields: headers)
+        else { throw LocalIssue.invalid }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(data.dropFirst(start)))
+        client?.urlProtocolDidFinishLoading(self)
+      } catch { client?.urlProtocol(self, didFailWithError: error) }
+    }
+    override func stopLoading() {}
   }
 #endif

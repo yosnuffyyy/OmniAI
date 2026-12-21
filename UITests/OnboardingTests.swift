@@ -228,6 +228,11 @@ final class OnboardingTests: XCTestCase {
     tap(app.buttons["Models and providers"])
     XCTAssertTrue(app.buttons["importStory"].waitForExistence(timeout: 10))
     capture("Offline models", app)
+    for format in ["GGUF", "MLX"] {
+      tap(app.buttons[format])
+      XCTAssertTrue(app.buttons["importCompact"].waitForExistence(timeout: 10))
+      capture(format + " models", app)
+    }
     tap(app.buttons["Cloud"])
     tap(app.buttons["OpenAI"])
     XCTAssertTrue(app.secureTextFields["providerKey"].firstMatch.waitForExistence(timeout: 12))

@@ -22,13 +22,11 @@ struct ConversationView: View {
         }
         Spacer()
         Menu {
-          if chat.local == nil {
-            Button(
-              chat.savedID == nil ? "Save chat to Library" : "Update saved chat",
-              systemImage: "books.vertical"
-            ) { save() }
-            .disabled(chat.busy || chat.turns.isEmpty)
-          }
+          Button(
+            chat.savedID == nil ? "Save chat to Library" : "Update saved chat",
+            systemImage: "books.vertical"
+          ) { save() }
+          .disabled(chat.busy || chat.turns.isEmpty)
           Button("New chat", systemImage: "square.and.pencil") { reset = true }
           Button("Disconnect and clear chat", role: .destructive) { chat.disconnect() }
         } label: {
@@ -46,7 +44,7 @@ struct ConversationView: View {
                 .title2.bold()
               ).frame(maxWidth: .infinity)
               Text(
-                chat.local.map { $0.hint + " Local turns are temporary." }
+                chat.local.map { $0.hint + " Save from the menu to resume later." }
                   ?? "Save or update from the options menu before leaving. New turns stay temporary until you save."
               )
               .foregroundStyle(Ink.detail).multilineTextAlignment(.center).frame(

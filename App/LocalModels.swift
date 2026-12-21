@@ -1,5 +1,7 @@
+import Accelerate
 import CryptoKit
 import Foundation
+import os
 
 #if canImport(FoundationModels)
   import FoundationModels
@@ -13,12 +15,18 @@ extension LocalModel {
     return false
   }
 
-  func stream(_ prompt: String, store: StoryStore, emit: @Sendable (String) async throws -> Void)
+  func stream(
+    _ prompt: String, history: [(String, String)], store: StoryStore,
+    emit: @Sendable (String) async throws -> Void
+  )
     async throws
   {
     try Task.checkCancellation()
     guard accepts(prompt) else { throw LocalIssue.input }
     switch self {
+    case .gguf, .mlx:
+      let model = try await store.compact(self)
+      try await model.stream(prompt, history: history, emit: emit)
     case .story:
       let model = try await store.load()
       let text = try await model.generate(prompt, limit: 64, emit: emit)
@@ -60,26 +68,35 @@ private final class StoryRedirects: NSObject, URLSessionTaskDelegate {
       completionHandler(nil)
       return
     }
-    completionHandler(URLRequest(url: url))
+    var next = URLRequest(url: url)
+    next.setValue(
+      task.originalRequest?.value(forHTTPHeaderField: "Range"), forHTTPHeaderField: "Range")
+    next.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+    completionHandler(next)
   }
 }
 
 /// Public weights only. A single atomic file prevents mixing tokenizer revisions.
 actor StoryStore {
-  enum State: Equatable { case missing, ready, damaged }
-  static let revision = "0bd21da7698eaf29a0d7de3992de8a46ef624add"
-  static let weights = "stories260K.bin"
-  static let tokenizer = "tok512.bin"
+  enum State: Equatable {
+    case missing, installed, damaged
+    case partial(Int)
+  }
+  private var transferring = false
   private let directory: URL?
-  init(directory: URL? = nil) { self.directory = directory }
-  private static let size = StoryModel.weightSize + StoryModel.tokenizerSize
+  private let transferProtocol: URLProtocol.Type?
+  init(directory: URL? = nil, transferProtocol: URLProtocol.Type? = nil) {
+    self.directory = directory
+    self.transferProtocol = transferProtocol
+  }
 
   static func permitted(_ url: URL) -> Bool {
     url.scheme == "https" && url.port == nil && url.user == nil && url.password == nil
       && ["huggingface.co", "us.aws.cdn.hf.co", "cas-bridge.xethub.hf.co"].contains(url.host ?? "")
   }
 
-  private func location() throws -> URL {
+  private func location(_ model: LocalModel) throws -> URL {
+    guard model != .apple else { throw LocalIssue.invalid }
     let root =
       try directory
       ?? FileManager.default.url(
@@ -89,101 +106,181 @@ actor StoryStore {
       at: root, withIntermediateDirectories: true,
       attributes: [.protectionKey: FileProtectionType.complete])
     try VaultFile.protectDirectory(root)
-    return root.appendingPathComponent("story-v1.model")
+    return root.appendingPathComponent(model.fileName)
   }
 
-  private func verify(_ bytes: Data) throws -> StoryModel {
-    guard bytes.count == Self.size else { throw LocalIssue.invalid }
-    let weights = Data(bytes.prefix(StoryModel.weightSize))
-    let tokenizer = Data(bytes.suffix(StoryModel.tokenizerSize))
-    func digest(_ data: Data) -> String {
-      SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+  private func verify(_ data: Data, model: LocalModel) throws {
+    guard model != .apple, data.count == model.total else { throw LocalIssue.invalid }
+    var offset = data.startIndex
+    for asset in model.assets {
+      try Task.checkCancellation()
+      let end = offset + asset.size
+      let digest = SHA256.hash(data: data[offset..<end]).map { String(format: "%02x", $0) }.joined()
+      guard digest == asset.hash else { throw LocalIssue.invalid }
+      offset = end
     }
-    guard digest(weights) == "b0a507e7ad0f626624f17112325e66691f9076d622e1d3274d103d00299f2696",
-      digest(tokenizer) == "037cb335abb25d1fa9e8ecae30ed2a3a8ace9302862ebcdc05d51a6bbb10c312"
-    else { throw LocalIssue.invalid }
-    return try StoryModel(weights: weights, tokenizer: tokenizer)
+  }
+
+  private func read(_ model: LocalModel) throws -> Data {
+    let data = try ProtectedRecord.read(location(model), maximum: model.total)
+    try verify(data, model: model)
+    return data
   }
 
   func load() throws -> StoryModel {
-    try Task.checkCancellation()
-    return try verify(ProtectedRecord.read(location(), maximum: Self.size))
+    let data = try read(.story)
+    return try StoryModel(
+      weights: Data(data.prefix(StoryModel.weightSize)),
+      tokenizer: Data(data.suffix(StoryModel.tokenizerSize)))
   }
-  func state() -> State {
+
+  func compact(_ model: LocalModel) throws -> CompactLLM {
+    guard model.compact else { throw LocalIssue.invalid }
+    #if !targetEnvironment(simulator)
+      guard os_proc_available_memory() > 950_000_000,
+        ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue
+      else { throw LocalIssue.resources }
+    #endif
+    let data = try read(model)
+    let n = model.assets[0].size
+    return try CompactLLM(
+      format: model, weights: Data(data.prefix(n)),
+      tokenizer: model == .mlx ? Data(data.dropFirst(n)) : nil
+    ) { matrix, x in
+      let rows = matrix.count / x.count
+      var result = [Float](repeating: 0, count: rows)
+      vDSP_mmul(matrix, 1, x, 1, &result, 1, vDSP_Length(rows), 1, vDSP_Length(x.count))
+      return result
+    }
+  }
+
+  private func partialSize(_ url: URL) throws -> Int {
+    guard FileManager.default.fileExists(atPath: url.path) else { return 0 }
+    let keys = try url.resourceValues(forKeys: [
+      .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
+    ])
+    guard keys.isRegularFile == true, keys.isSymbolicLink != true, let size = keys.fileSize else {
+      throw LocalIssue.invalid
+    }
+    return size
+  }
+
+  func status(_ model: LocalModel) -> State {
     do {
-      guard FileManager.default.fileExists(atPath: try location().path) else { return .missing }
-      _ = try load()
-      return .ready
+      let url = try location(model)
+      if FileManager.default.fileExists(atPath: url.path) {
+        _ = try read(model)
+        return .installed
+      }
+      let n = try partialSize(url.appendingPathExtension("part"))
+      guard n <= model.total else { return .damaged }
+      return n == 0 ? .missing : .partial(n)
     } catch { return .damaged }
   }
-  func remove() throws {
+
+  func remove(_ model: LocalModel = .story) throws {
+    guard !transferring else { throw LocalIssue.busy }
     try Task.checkCancellation()
-    try FileManager.default.removeItem(at: location())
+    let file = try location(model)
+    for url in [file.appendingPathExtension("part"), file]
+    where FileManager.default.fileExists(atPath: url.path) {
+      try FileManager.default.removeItem(at: url)
+    }
   }
-  func install(_ bytes: Data) throws {
+
+  func install(_ data: Data, model: LocalModel = .story) throws {
+    try verify(data, model: model)
+    let file = try location(model)
     try Task.checkCancellation()
-    _ = try verify(bytes)
-    let url = try location()
-    try Task.checkCancellation()
-    try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+    try data.write(to: file, options: [.atomic, .completeFileProtection])
+    try? FileManager.default.removeItem(at: file.appendingPathExtension("part"))
   }
-  func importFiles(_ urls: [URL]) throws {
-    guard urls.count == 2, let w = urls.first(where: { $0.lastPathComponent == Self.weights }),
-      let t = urls.first(where: { $0.lastPathComponent == Self.tokenizer })
-    else { throw LocalIssue.invalid }
-    func read(_ url: URL, size: Int) throws -> Data {
+
+  func importFiles(_ urls: [URL], model: LocalModel = .story) throws {
+    guard !transferring, urls.count == model.assets.count else { throw LocalIssue.invalid }
+    var combined = Data()
+    for asset in model.assets {
+      try Task.checkCancellation()
+      guard let url = urls.first(where: { $0.lastPathComponent == asset.name }), url.isFileURL
+      else { throw LocalIssue.invalid }
       let access = url.startAccessingSecurityScopedResource()
       defer { if access { url.stopAccessingSecurityScopedResource() } }
       let values = try url.resourceValues(forKeys: [
         .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .isUbiquitousItemKey,
       ])
-      guard url.isFileURL, values.isRegularFile == true, values.isSymbolicLink != true,
-        values.isUbiquitousItem != true, values.fileSize == size
+      guard values.isRegularFile == true, values.isSymbolicLink != true,
+        values.isUbiquitousItem != true, values.fileSize == asset.size
       else { throw LocalIssue.invalid }
-      return try ProtectedRecord.read(url, maximum: size)
+      combined.append(try ProtectedRecord.read(url, maximum: asset.size))
     }
-    try install(read(w, size: StoryModel.weightSize) + read(t, size: StoryModel.tokenizerSize))
+    try install(combined, model: model)
   }
 
   func download(
-    allowed: @MainActor @Sendable () -> Bool, progress: @MainActor @Sendable (Double) -> Void
+    _ model: LocalModel = .story, allowed: @MainActor @Sendable () -> Bool,
+    progress: @MainActor @Sendable (Double) -> Void
   ) async throws {
+    guard !transferring, await allowed(), !transferring else { throw LocalIssue.unavailable }
+    transferring = true
+    defer { transferring = false }
+    let file = try location(model)
+    let partial = file.appendingPathExtension("part")
+    var saved = try partialSize(partial)
+    guard saved <= model.total else { throw LocalIssue.invalid }
+    if saved == 0 { try Data().write(to: partial, options: [.atomic, .completeFileProtection]) }
     let config = URLSessionConfiguration.ephemeral
+    if let transferProtocol { config.protocolClasses = [transferProtocol] }
     config.urlCache = nil
     config.httpCookieStorage = nil
     config.urlCredentialStorage = nil
-    config.timeoutIntervalForResource = 90
+    config.timeoutIntervalForResource = 900
     let session = URLSession(configuration: config, delegate: StoryRedirects(), delegateQueue: nil)
     defer { session.invalidateAndCancel() }
-    var result = Data()
-    for (name, count) in [
-      (Self.weights, StoryModel.weightSize), (Self.tokenizer, StoryModel.tokenizerSize),
-    ] {
+    await progress(Double(saved) / Double(model.total))
+    var base = 0
+    for asset in model.assets {
+      defer { base += asset.size }
+      let offset = saved - base
+      if offset >= asset.size { continue }
+      guard offset >= 0, await allowed(), let url = asset.url else { throw LocalIssue.unavailable }
       try Task.checkCancellation()
-      guard await allowed(),
-        let url = URL(
-          string:
-            "https://huggingface.co/karpathy/tinyllamas/resolve/\(Self.revision)/stories260K/\(name)"
+      var request = URLRequest(url: url)
+      request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+      if offset > 0 { request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range") }
+      let (stream, response) = try await session.bytes(for: request)
+      guard let http = response as? HTTPURLResponse, let endpoint = http.url,
+        Self.permitted(endpoint),
+        ModelRange.accepts(
+          offset: offset, total: asset.size, status: http.statusCode,
+          range: http.value(forHTTPHeaderField: "Content-Range"), length: http.expectedContentLength
         )
-      else { throw LocalIssue.unavailable }
-      let (stream, response) = try await session.bytes(for: URLRequest(url: url))
-      guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-        let endpoint = http.url, Self.permitted(endpoint),
-        http.expectedContentLength == -1 || http.expectedContentLength == Int64(count)
       else { throw LocalIssue.download }
-      let target = result.count + count
+      let writer = try FileHandle(forWritingTo: partial)
+      defer { try? writer.close() }
+      guard try writer.seekToEnd() == UInt64(saved) else { throw LocalIssue.invalid }
+      var chunk = Data()
       for try await byte in stream {
-        guard result.count < target else { throw LocalIssue.invalid }
-        result.append(byte)
-        if result.count.isMultiple(of: 32768) {
+        guard saved + chunk.count < base + asset.size else { throw LocalIssue.invalid }
+        chunk.append(byte)
+        if chunk.count == 262144 || saved + chunk.count == base + asset.size {
           try Task.checkCancellation()
           guard await allowed() else { throw LocalIssue.unavailable }
-          await progress(Double(result.count) / Double(Self.size))
+          try writer.write(contentsOf: chunk)
+          saved += chunk.count
+          chunk.removeAll(keepingCapacity: true)
+          await progress(Double(saved) / Double(model.total))
         }
       }
-      guard result.count == target else { throw LocalIssue.download }
+      guard saved == base + asset.size else { throw LocalIssue.download }
     }
     guard await allowed() else { throw LocalIssue.unavailable }
-    try install(result)
+    try Task.checkCancellation()
+    do {
+      let data = try ProtectedRecord.read(partial, maximum: model.total)
+      try install(data, model: model)
+    } catch LocalIssue.invalid {
+      try? FileManager.default.removeItem(at: partial)
+      throw LocalIssue.invalid
+    }
   }
 }

@@ -16,12 +16,16 @@ struct SavedChat: Codable, Sendable {
     let answer: String
     let state: ReplyBuffer.State
   }
-  let provider: Provider
+  let provider: Provider?
   let model: String
   let exchanges: [Exchange]
+  var local: LocalModel? = nil
 
   var valid: Bool {
-    ModelCatalog.valid(model) && (1...20).contains(exchanges.count)
+    let validRoute =
+      local.map { provider == nil && model == $0.rawValue }
+      ?? (provider != nil && ModelCatalog.valid(model))
+    return validRoute && (1...20).contains(exchanges.count)
       && exchanges.allSatisfy {
         !$0.question.isEmpty && ($0.state != .completed || !$0.answer.isEmpty)
       }
@@ -29,7 +33,7 @@ struct SavedChat: Codable, Sendable {
   }
 
   var transcript: String {
-    (["\(provider.rawValue) · \(model)"]
+    (["\(provider?.rawValue ?? "On device") · \(model)"]
       + exchanges.map {
         let status = $0.state == .completed ? "Assistant" : "Assistant (incomplete)"
         return "You\n\($0.question)\n\n\(status)\n\($0.answer)"
@@ -151,7 +155,8 @@ public struct DraftShelf: Sendable {
     if let id {
       guard let index = entries.firstIndex(where: { $0.id == id }),
         let previous = entries[index].conversation,
-        previous.provider == chat.provider, previous.model == chat.model
+        previous.provider == chat.provider, previous.local == chat.local,
+        previous.model == chat.model
       else { return nil }
       entries[index] = Draft(
         id: id, kind: .chat, text: title, favorite: entries[index].favorite, conversation: chat)

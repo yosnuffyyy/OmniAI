@@ -3,6 +3,19 @@ import UniformTypeIdentifiers
 
 struct LocalCatalog: View {
   let session: Session?
+  @State private var choice: LocalModel = .story
+  private var size: String {
+    switch choice {
+    case .story: "1.06 MB"
+    case .gguf: "144.81 MB"
+    case .mlx: "146.55 MB"
+    case .apple: "System"
+    }
+  }
+  private var partial: Int {
+    if case .partial(let n) = state { return n }
+    return 0
+  }
   @State private var state: StoryStore.State?
   @Binding var work: Task<Void, Never>?
   let close: () -> Void
@@ -28,8 +41,8 @@ struct LocalCatalog: View {
     var id: String { title }
     var title: String {
       switch self {
-      case .download: "Download TinyStories?"
-      case .remove: "Remove TinyStories?"
+      case .download: "Download model?"
+      case .remove: "Remove model files?"
       case .select(let model): "Use \(model.rawValue)?"
       }
     }
@@ -55,7 +68,11 @@ struct LocalCatalog: View {
               Color(red: 0.08, green: 0.09, blue: 0.24), Color(red: 0.26, green: 0.2, blue: 0.6),
             ], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 18))
     }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-      .task { await refresh() }
+      .task(id: choice) {
+        state = nil
+        message = ""
+        await refresh()
+      }
       .onChange(of: allowed) { _, ok in
         if !ok { work?.cancel() } else { appleReady = LocalModel.appleReady }
       }
@@ -79,53 +96,80 @@ struct LocalCatalog: View {
         switch action {
         case .download:
           Text(
-            "Fetch 1.06 MB from Hugging Face and its delivery network. They receive your IP address and model choice. No prompt or API key is sent."
+            "Fetch up to \(size) from Hugging Face and its delivery network. They receive your IP address and model choice. No prompt or API key is sent."
           )
         case .remove:
-          Text("This deletes the installed files and clears the active TinyStories conversation.")
+          Text(
+            "This deletes the installed files and clears the active conversation for this model.")
         case .select:
           Text(
-            "This disconnects the current model and clears unsaved chat turns. Each prompt runs independently. Local turns are temporary."
+            "This disconnects the current model and clears unsaved chat turns. Save the chat to your encrypted Library before switching if you want to resume it."
           )
         }
       }
 
     Section {
       VStack(alignment: .leading, spacing: 12) {
-        heading(.story, symbol: "book.closed.fill")
-        Text("English story completion · 1.06 MB").font(.subheadline.bold())
-        Text(
-          "Continue a short opening offline. This small model is for writing practice, not questions, code or voice."
-        ).font(.subheadline).foregroundStyle(Ink.detail)
+        Picker("Offline model", selection: $choice) {
+          Text("Story").tag(LocalModel.story)
+          Text("GGUF").tag(LocalModel.gguf)
+          Text("MLX").tag(LocalModel.mlx)
+        }.pickerStyle(.segmented).disabled(busy)
+
+        VStack(alignment: .leading, spacing: 8) {
+          heading(choice, symbol: choice == .story ? "book.closed.fill" : "cpu.fill")
+          Label(
+            choice == .story ? "Story completion · \(size)" : "Instruct · 8-bit · \(size)",
+            systemImage: "internaldrive"
+          )
+          .font(.subheadline.bold()).foregroundStyle(Ink.accent)
+          Text(
+            choice == .story
+              ? "Continue a short story offline. For English writing practice only."
+              : "Short chats with recent context. Runs on the CPU and needs about 1 GB of free memory. Check important answers."
+          )
+          .font(.subheadline).foregroundStyle(Ink.detail)
+        }.id(choice).transition(.opacity)
         if let session {
           if let progress {
             ProgressView(value: progress).tint(Ink.accent)
-            Button("Cancel download") { work?.cancel() }.buttonStyle(.bordered)
-          } else if state == .ready {
+            Text(progress.formatted(.percent)).font(.caption.monospacedDigit())
+              .contentTransition(.numericText()).animation(
+                effects.selection, value: Int(progress * 100))
+            Button("Pause download") { work?.cancel() }.buttonStyle(.bordered)
+          } else if state == .installed {
             Label("Installed · SHA-256 verified", systemImage: "checkmark.seal.fill")
               .foregroundStyle(Ink.success).font(.subheadline)
-            use(.story)
+            use(choice)
           } else if state != nil {
             if state == .damaged {
               Text("Verification failed. Remove or reinstall this model.").foregroundStyle(
                 Ink.danger)
             }
-            Button("Download 1.06 MB", systemImage: "arrow.down.circle") { confirm = .download }
-              .buttonStyle(.borderedProminent).disabled(!session.canUseCloud || busy)
+            if partial > 0 {
+              ProgressView(value: Double(partial) / Double(choice.total))
+              Text("Paused · \(partial / 1024) KiB saved").font(.caption.monospacedDigit())
+            }
+            Button(
+              partial > 0 ? "Resume download" : "Download " + size, systemImage: "arrow.down.circle"
+            ) { confirm = .download }
+            .buttonStyle(.borderedProminent).disabled(!session.canUseCloud || busy)
             if session.offline {
-              Text("Offline Only blocks downloads. Import both files from On My iPhone.").font(
+              Text("Offline Only blocks downloads. Import files from On My iPhone.").font(
                 .footnote)
             }
             Button("Import files", systemImage: "folder") { importing = true }
               .buttonStyle(.bordered).disabled(!allowed || busy).accessibilityIdentifier(
-                "importStory")
-            Text("Select stories260K.bin and tok512.bin together.").font(.footnote.monospaced())
-              .foregroundStyle(Ink.detail)
+                choice == .story ? "importStory" : "importCompact")
+            Text("Select " + choice.assets.map(\.name).joined(separator: " and ")).font(
+              .footnote.monospaced()
+            )
+            .foregroundStyle(Ink.detail)
           } else {
             ProgressView()
           }
           if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(Ink.detail) }
-          if state == .ready || state == .damaged {
+          if state == .installed || state == .damaged || partial > 0 {
             Button("Remove model", role: .destructive) { confirm = .remove }.buttonStyle(
               .borderless
             ).disabled(!allowed || busy)
@@ -133,12 +177,19 @@ struct LocalCatalog: View {
         } else {
           Text("Finish setup to install or import.").font(.footnote)
         }
-        Text("karpathy/tinyllamas · MIT · 0bd21da").font(.caption.monospaced()).foregroundStyle(
+        Text(
+          choice == .story
+            ? "karpathy/tinyllamas · MIT · 0bd21da"
+            : choice == .gguf
+              ? "bartowski · Apache 2.0 · 09816ac" : "mlx-community · Apache 2.0 · 0f0d9b8"
+        ).font(.caption.monospaced()).foregroundStyle(
           Ink.detail)
-      }.padding(.vertical, 8).animation(effects.step, value: state)
-        .sensoryFeedback(.success, trigger: state) { old, next in
-          effects.haptics && old != nil && old != .ready && next == .ready
-        }
+      }.padding(.vertical, 8).animation(effects.step, value: state).animation(
+        effects.selection, value: choice
+      )
+      .sensoryFeedback(.success, trigger: state) { old, next in
+        effects.haptics && old != nil && old != .installed && next == .installed
+      }
     }.listRowBackground(Ink.surface)
 
     Section {
@@ -175,7 +226,7 @@ struct LocalCatalog: View {
 
   private func refresh() async {
     guard let session else { return }
-    let result = await session.storyStore.state()
+    let result = await session.storyStore.status(choice)
     if !Task.isCancelled { state = result }
   }
   private func select(_ model: LocalModel) {
@@ -199,14 +250,18 @@ struct LocalCatalog: View {
       }
       do {
         if let urls {
-          try await session.storyStore.importFiles(urls)
+          try await session.storyStore.importFiles(urls, model: choice)
         } else {
           try await session.storyStore.download(
+            choice,
             allowed: { session.canUseCloud }, progress: { progress = $0 })
         }
         await refresh()
       } catch {
-        if !Task.isCancelled {
+        if Task.isCancelled {
+          Task { await refresh() }
+        } else {
+          await refresh()
           message =
             (error as? LocalIssue)?.rawValue
             ?? (urls == nil ? LocalIssue.download.rawValue : LocalIssue.invalid.rawValue)
@@ -219,8 +274,8 @@ struct LocalCatalog: View {
     work = Task {
       defer { work = nil }
       do {
-        try await session.storyStore.remove()
-        if session.chat.local == .story { session.chat.disconnect() }
+        try await session.storyStore.remove(choice)
+        if session.chat.local == choice { session.chat.disconnect() }
         message = "Model removed."
         await refresh()
       } catch { message = "Couldn’t remove the model." }

@@ -125,13 +125,40 @@ private struct DraftDetail: View {
   let openChat: () -> Void
   @State private var connect = false
   @State private var resume = false
+  @State private var localIssue = false
 
   var body: some View {
     if let item = shelf.entries.first(where: { $0.id == id }) {
       ScrollView {
         if let job = item.media { SavedMedia(item: item, job: job, session: session) }
         if let history = item.conversation {
-          if session.chat.provider == history.provider && session.chat.model == history.model {
+          if let model = history.local {
+            Button("Resume on device") { resume = true }.buttonStyle(PrimaryAction()).padding(
+              .horizontal
+            )
+            .disabled(session.chat.busy || !session.canUseLocal)
+            .confirmationDialog(
+              "Open with " + model.rawValue + "?", isPresented: $resume, titleVisibility: .visible
+            ) {
+              Button("Resume saved chat") {
+                Task {
+                  do {
+                    try await session.chat.selectLocal(model, session: session)
+                    guard session.canUseLocal, session.chat.resume(item) else {
+                      throw LocalIssue.unavailable
+                    }
+                    openChat()
+                  } catch { localIssue = true }
+                }
+              }
+            } message: {
+              Text("This replaces unsaved turns. No data leaves your device.")
+            }
+            if localIssue {
+              Text("Check that the original model is available under Models → Local.").padding()
+            }
+          } else if session.chat.provider == history.provider && session.chat.model == history.model
+          {
             Button("Resume chat") { resume = true }.buttonStyle(PrimaryAction()).padding(
               .horizontal
             )
@@ -150,14 +177,14 @@ private struct DraftDetail: View {
           } else if session.offline {
             Text("Turn off Offline Only in Privacy Center to resume online.").font(.footnote)
               .padding()
-          } else {
+          } else if let provider = history.provider {
             Button("Connect to resume") { connect = true }.buttonStyle(PrimaryAction()).padding(
               .horizontal
             )
             .sheet(isPresented: $connect) {
               NavigationStack {
                 ProviderSetup(
-                  target: history.provider, session: session, preferredModel: history.model
+                  target: provider, session: session, preferredModel: history.model
                 )
                 .toolbar { Button("Done") { connect = false } }
               }

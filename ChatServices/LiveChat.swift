@@ -39,12 +39,12 @@ final class LiveChat {
   var notice: String?
   var busy: Bool { operation != nil }
   var snapshot: SavedChat? {
-    guard let provider, !turns.isEmpty else { return nil }
+    guard provider != nil || local != nil, !turns.isEmpty else { return nil }
     return SavedChat(
       provider: provider, model: model,
       exchanges: turns.map {
         SavedChat.Exchange(question: $0.question, answer: $0.answer.text, state: $0.answer.state)
-      })
+      }, local: local)
   }
 
   func recorded(_ id: UUID, thread: UUID) {
@@ -53,7 +53,7 @@ final class LiveChat {
 
   func resume(_ item: Draft) -> Bool {
     guard !busy, let history = item.conversation, history.valid, history.provider == provider,
-      history.model == model, secret != nil
+      history.model == model, history.local == local, local != nil || secret != nil
     else { return false }
     clear()
     turns = history.exchanges.map { exchange in
@@ -200,8 +200,10 @@ final class LiveChat {
   func selectLocal(_ target: LocalModel, session: Session) async throws {
     guard !busy, session.canUseLocal else { throw LocalIssue.unavailable }
     let start = generation
-    if target == .story {
-      guard await session.storyStore.state() == .ready else { throw LocalIssue.invalid }
+    if target != .apple {
+      guard await session.storyStore.status(target) == .installed else {
+        throw LocalIssue.unavailable
+      }
     } else if !LocalModel.appleReady {
       throw LocalIssue.unavailable
     }
@@ -221,7 +223,7 @@ final class LiveChat {
     let lease: UUID
     do {
       lease = try session.localWork.begin(
-        local, .chat, ready: local == .story || LocalModel.appleReady)
+        local, .chat, ready: local != .apple || LocalModel.appleReady)
     } catch {
       notice = (error as? LocalIssue ?? .unavailable).rawValue
       return false
@@ -229,6 +231,9 @@ final class LiveChat {
     notice = nil
     let id = UUID()
     generation = id
+    let prior = turns.filter { $0.answer.state == .completed }.suffix(3).map {
+      ($0.question, $0.answer.text)
+    }
     let turn = Turn(question: question)
     turns.append(turn)
     let token = turn.answer.token
@@ -238,7 +243,8 @@ final class LiveChat {
         if id == generation { operation = nil }
       }
       do {
-        try await local.stream(question, store: session.storyStore) { [weak self] text in
+        try await local.stream(question, history: prior, store: session.storyStore) {
+          [weak self] text in
           try await self?.acceptLocal(text, token: token, id: id, session: session)
         }
         try Task.checkCancellation()

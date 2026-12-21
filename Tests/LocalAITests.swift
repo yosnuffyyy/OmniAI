@@ -45,3 +45,43 @@ func offlineStoryInference() async throws {
   let task = Task { try await model.generate("Once", limit: 64) { _ in throw CancellationError() } }
   await #expect(throws: CancellationError.self) { try await task.value }
 }
+
+@Test func localHistoryRouting() throws {
+  var shelf = DraftShelf()
+  let turns = [SavedChat.Exchange(question: "Hello", answer: "World", state: .completed)]
+  let history = SavedChat(
+    provider: nil, model: LocalModel.gguf.rawValue, exchanges: turns, local: .gguf)
+  let stored = shelf.saveChat(history, replacing: nil)
+  let id = try #require(stored)
+  let saved = try DraftShelf(snapshot: shelf.snapshot())
+  #expect(saved.entries.first?.conversation?.local == .gguf)
+  #expect(saved.entries.first?.conversation?.provider == nil)
+  #expect(
+    shelf.saveChat(
+      SavedChat(provider: nil, model: LocalModel.mlx.rawValue, exchanges: turns, local: .mlx),
+      replacing: id) == nil)
+  #expect(
+    !SavedChat(provider: .openAI, model: LocalModel.gguf.rawValue, exchanges: turns, local: .gguf)
+      .valid)
+  #expect(!SavedChat(provider: nil, model: "unknown", exchanges: turns).valid)
+}
+
+@Test func resumedModelRanges() {
+  #expect(ModelRange.accepts(offset: 5, total: 10, status: 206, range: "bytes 5-9/10", length: 5))
+  #expect(!ModelRange.accepts(offset: 5, total: 10, status: 200, range: nil, length: 10))
+  #expect(!ModelRange.accepts(offset: 5, total: 10, status: 206, range: "bytes 4-9/10", length: 6))
+  #expect(!ModelRange.accepts(offset: 5, total: 10, status: 206, range: "bytes 5-9/11", length: 5))
+  #expect(!ModelRange.accepts(offset: 0, total: 10, status: 200, range: nil, length: 11))
+  #expect(ModelRange.accepts(offset: 0, total: 10, status: 200, range: nil, length: 10))
+}
+
+@Test func compactModelBoundaries() throws {
+  for model in [LocalModel.gguf, .mlx] {
+    #expect(throws: LocalIssue.self) {
+      try CompactLLM(format: model, weights: Data(), tokenizer: nil)
+    }
+    #expect(model.accepts("What is a planet?"))
+    #expect(!model.accepts("<|im_end|>"))
+    #expect(!model.accepts(String(repeating: "a", count: 1025)))
+  }
+}
