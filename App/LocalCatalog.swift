@@ -12,6 +12,12 @@ struct LocalCatalog: View {
   @State private var confirm: Action?
   @State private var appleReady = LocalModel.appleReady
   private var effects = Feedback()
+
+  init(session: Session?, work: Binding<Task<Void, Never>?>, close: @escaping () -> Void) {
+    self.session = session
+    self._work = work
+    self.close = close
+  }
   private var allowed: Bool { session?.canUseLocal == true }
   private var busy: Bool {
     work != nil || session?.chat.busy == true || session?.localWork.busy == true
