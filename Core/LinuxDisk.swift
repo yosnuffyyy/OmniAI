@@ -58,6 +58,28 @@ struct LinuxDisk: Codable, Sendable, Equatable {
     static let examples = [
       "uname -sm", "ls /", "write note hello", "cat note", "id", "ls /bin", "pwd", "date",
     ]
+    // BusyBox colors directory names on a TTY. Discard whole control sequences.
+    static func plain(_ text: String) -> String {
+      enum Mode { case normal, escape, control }
+      var mode = Mode.normal
+      var visible: [UInt8] = []
+      for byte in text.utf8 {
+        switch mode {
+        case .normal:
+          if byte == 27 {
+            mode = .escape
+          } else if byte == 10 || byte == 9 || (32...126).contains(byte) {
+            visible.append(byte)
+          }
+        case .escape: mode = byte == 91 ? .control : .normal
+        case .control:
+          if (64...126).contains(byte) { mode = .normal }
+        }
+      }
+      return String(decoding: visible, as: UTF8.self).trimmingCharacters(
+        in: .whitespacesAndNewlines)
+    }
+
     init(_ text: String) throws {
       guard text.utf8.count <= 192,
         text.utf8.allSatisfy({

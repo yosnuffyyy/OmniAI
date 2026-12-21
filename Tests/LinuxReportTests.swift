@@ -39,6 +39,12 @@ import Testing
   #expect(legacy.linuxDisk == nil)
 }
 
+@Test func linuxConsoleFormatting() {
+  let console = "\u{1b}[1;34mbin\u{1b}[0m\n\u{1b}[1;34metc\u{1b}[0m\n"
+  #expect(LinuxCommand.plain(console) == "bin\netc")
+  #expect(LinuxCommand.plain("hello [x]\u{1b}[2K\nok\u{1b}[3") == "hello [x]\nok")
+}
+
 @Test func linuxConsolePolicy() throws {
   #expect(try LinuxCommand("uname -sm").line == "/bin/busybox uname -sm")
   #expect(try LinuxCommand("write note hello world").line == "echo 'hello world' > /omni_note")

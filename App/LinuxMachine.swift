@@ -44,12 +44,9 @@
       if let echo = lines.lastIndex(where: { $0.contains("; echo oc'") }) {
         lines.removeFirst(echo + 1)
       }
-      let text = lines.joined(separator: "\n").replacingOccurrences(of: token, with: "")
-      return String(
-        text.unicodeScalars.filter {
-          $0.value == 10 || $0.value == 9 || (32...126).contains($0.value)
-        }
-      ).trimmingCharacters(in: .whitespacesAndNewlines)
+      let response = lines.joined(separator: "\n")
+      let visible = response.range(of: token).map { String(response[..<$0.lowerBound]) } ?? response
+      return LinuxCommand.plain(visible)
     }
 
     func shutdown() throws -> LinuxDisk {
