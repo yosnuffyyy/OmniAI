@@ -13,6 +13,15 @@ struct CompactLLM: Sendable {
   private let product: Product
   private let splitRotary: Bool
 
+  // This GGUF revision sorts tensor names lexically (blk.10 precedes blk.2).
+  // MLX resolves tensors by name and ignores the GGUF byte offsets.
+  static let ggufLayerSlots: [Int] = {
+    var slots = Array(repeating: 0, count: 30)
+    let fileOrder = slots.indices.sorted { String($0) < String($1) }
+    for (slot, layer) in fileOrder.enumerated() { slots[layer] = slot }
+    return slots
+  }()
+
   init(
     format: LocalModel, weights: Data, tokenizer json: Data?,
     product: @escaping Product = { Self.cpu($0, $1) }
@@ -30,7 +39,7 @@ struct CompactLLM: Sendable {
     for i in 0..<30 {
       try Task.checkCancellation()
       let name = "model.layers.\(i)."
-      let offset = 30_081_024 + i * 3_764_736
+      let offset = 30_081_024 + Self.ggufLayerSlots[i] * 3_764_736
       blocks.append(
         try Layer(
           norm: reader.get(name + "input_layernorm", offset, 576),

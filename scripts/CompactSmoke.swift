@@ -29,7 +29,8 @@ private actor Answer {
       await result.append($0)
     }
     let answer = await result.value
-    print(model.rawValue, answer.debugDescription)
+    let report = model.rawValue + " " + answer.debugDescription + "\n"
+    try FileHandle.standardOutput.write(contentsOf: Data(report.utf8))
     guard answer.contains("Paris") else { throw LocalIssue.failed }
   }
 }

@@ -76,6 +76,9 @@ func offlineStoryInference() async throws {
 }
 
 @Test func compactModelBoundaries() throws {
+  // Physical order read from the pinned GGUF tensor directory.
+  let layers = [0, 1] + Array(10...19) + [2] + Array(20...29) + Array(3...9)
+  #expect(CompactLLM.ggufLayerSlots.map { layers[$0] } == Array(0..<30))
   for model in [LocalModel.gguf, .mlx] {
     #expect(throws: LocalIssue.self) {
       try CompactLLM(format: model, weights: Data(), tokenizer: nil)
