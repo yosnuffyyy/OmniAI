@@ -83,6 +83,12 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/check-apple.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && hashFiles('performance.json') != ''
+        with:
+          name: performance-${{ matrix.phone }}
+          path: performance.json
+          retention-days: 14
       - name: Collect simulator screenshots
         if: always() && hashFiles('Results.xcresult/Info.plist') != ''
         run: xcrun xcresulttool export attachments --path Results.xcresult --output-path captures

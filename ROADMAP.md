@@ -18,7 +18,7 @@ These are exit criteria, not progress claims. The phase numbers refer to the mas
 
 ## Foundation checkpoint
 
-The [engineering status](docs/DEVELOPMENT_STATUS.md) lists verified tools, build evidence and pending hardware checks. Phase 1 includes native onboarding and tab navigation. Cloud chat now has fixed endpoints and a verification flow. Local models remain unavailable.
+The [engineering status](docs/DEVELOPMENT_STATUS.md) lists verified tools, build evidence and pending hardware checks. Phase 1 includes native onboarding and tab navigation. Cloud chat now has fixed endpoints and a verification flow. Phase 8 includes [local chat](docs/LOCAL_AI.md). Phase 9 starts with [Release simulator measurements](docs/PERFORMANCE_UI.md).
 
 The portable package now exercises admission and cancellation. Verify live provider behavior with explicit user approval. Keep fixtures out of production. Add device and network evidence before claiming enforcement. [Environment details](docs/TOOLCHAIN.md)
 

@@ -8,10 +8,12 @@ import Observation
 
 @MainActor @Observable
 final class LiveChat {
-  struct Turn: Identifiable {
+  // Observe answer changes in the active row without mutating the transcript array.
+  @MainActor @Observable final class Turn: Identifiable {
+    init(question: String) { self.question = question }
     let id = UUID()
     let question: String
-    var answer = ReplyBuffer(byteLimit: 65536)
+    fileprivate(set) var answer = ReplyBuffer(byteLimit: 65536)
     var label: String {
       switch answer.state {
       case .completed: "Assistant"
@@ -57,7 +59,7 @@ final class LiveChat {
     else { return false }
     clear()
     turns = history.exchanges.map { exchange in
-      var turn = Turn(question: exchange.question)
+      let turn = Turn(question: exchange.question)
       let token = turn.answer.token
       turn.answer.receive(.text(exchange.answer), for: token)
       switch exchange.state {

@@ -11,6 +11,7 @@ struct DraftLibrary: View {
   @State private var oldest = false
   @State private var removing: Draft?
 
+  private var effects = Feedback()
   private var filtered: Bool { favorites || kind != nil || oldest }
 
   var body: some View {
@@ -52,12 +53,30 @@ struct DraftLibrary: View {
             }
           }
         } header: {
-          Text(
-            favorites
-              ? "Favorites"
-              : kind?.rawValue ?? (vault.enabled ? "Encrypted Library" : "This session"))
+          VStack(alignment: .leading, spacing: 8) {
+            HStack {
+              Text(
+                favorites
+                  ? "Favorites"
+                  : kind?.rawValue ?? (vault.enabled ? "Encrypted Library" : "This session"))
+              Spacer()
+              Text("\(entries.count)").monospacedDigit().contentTransition(.numericText())
+                .accessibilityLabel("\(entries.count) results")
+            }
+            if search.isEmpty && !favorites && kind == nil {
+              ProgressView(value: Double(entries.count), total: Double(DraftShelf.capacity))
+                .tint(entries.count == DraftShelf.capacity ? Ink.danger : Ink.accent)
+                .accessibilityLabel("Library capacity")
+                .accessibilityValue("\(entries.count) of \(DraftShelf.capacity) slots used")
+            }
+          }.animation(effects.selection, value: entries.count)
         } footer: {
-          Text(vault.enabled ? "Encrypted on this iPhone." : "Available until this session ends.")
+          VStack(alignment: .leading, spacing: 4) {
+            Text("\(shelf.entries.count) of \(DraftShelf.capacity) slots used").monospacedDigit()
+            Label(
+              vault.enabled ? "Encrypted on this iPhone." : "Available until this session ends.",
+              systemImage: vault.enabled ? "lock.fill" : "clock")
+          }
         }.listRowBackground(Ink.surface)
       }
     }

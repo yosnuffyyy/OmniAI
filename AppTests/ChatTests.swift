@@ -1,5 +1,6 @@
 import AVFoundation
 import CryptoKit
+import Observation
 import UIKit
 import XCTest
 
@@ -22,7 +23,9 @@ private actor SyntheticTransport: ChatTransport {
     calls += 1
     lastMessages = payload.messages.map(\.content)
     if key == "synthetic-denied" { throw ChatIssue.denied }
-    if payload.messages.last?.content == "pause" {
+    if payload.messages.last?.content == "replay" {
+      for _ in 0..<16 { try await receive("🌱 ") }
+    } else if payload.messages.last?.content == "pause" {
       try await receive("Partial")
       try await Task.sleep(for: .seconds(20))
     } else {
@@ -33,6 +36,96 @@ private actor SyntheticTransport: ChatTransport {
 }
 
 final class ChatTests: XCTestCase {
+  @MainActor func testStreamingObservation() async throws {
+    let policy = TestPolicy()
+    policy.canUseCloud = true
+    let chat = try await syntheticChat(policy)
+    XCTAssertTrue(chat.send("example", session: policy))
+    // The operation cannot start until the main actor yields.
+    let current = try XCTUnwrap(chat.turns.last)
+    withObservationTracking {
+      _ = chat.turns.count
+    } onChange: {
+      XCTFail("A chunk or completion invalidated the whole conversation")
+    }
+    let (events, updates) = AsyncStream<Bool>.makeStream()
+    withObservationTracking {
+      _ = current.answer.text
+    } onChange: {
+      updates.yield(true)
+    }
+    await chat.operation?.value
+    XCTAssertEqual(current.answer.text, "Hello world")
+    XCTAssertEqual(current.answer.state, .completed)
+    updates.finish()
+    var iterator = events.makeAsyncIterator()
+    let updated = await iterator.next()
+    XCTAssertEqual(updated, true, "The active reply must publish changes")
+  }
+
+  @MainActor private func syntheticChat(_ policy: TestPolicy) async throws -> LiveChat {
+    let chat = LiveChat(
+      transport: SyntheticTransport(),
+      keys: ProviderKeys(service: "OmniAI.Test." + UUID().uuidString))
+    let model = try XCTUnwrap(Provider.deepSeek.models.first)
+    chat.connect(
+      .deepSeek, model: model, supplied: UUID().uuidString, remember: false, session: policy)
+    await chat.operation?.value
+    XCTAssertEqual(chat.provider, .deepSeek)
+    return chat
+  }
+
+  @MainActor func testReleaseWorkloads() async throws {
+    let policy = TestPolicy()
+    policy.canUseCloud = true
+    let chat = try await syntheticChat(policy)
+    var shelf = DraftShelf()
+    let draft = String(repeating: "a", count: DraftShelf.byteLimit - 6) + "needle"
+    for _ in 0..<DraftShelf.capacity { XCTAssertTrue(shelf.add(draft, kind: .chat)) }
+    let json = "\"" + String(repeating: "x", count: DraftShelf.byteLimit - 2) + "\""
+    let expected = String(repeating: "🌱 ", count: 16)
+    func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+    for sample in 1...5 {
+      let start = now()
+      // Five independent 20-turn transcripts per sample. Never lift production limits.
+      for _ in 0..<5 {
+        chat.clear()
+        for _ in 0..<20 {
+          guard chat.send("replay", session: policy) else { return XCTFail("Replay rejected") }
+          await chat.operation?.value
+          guard let reply = chat.turns.last?.answer, reply.state == .completed,
+            reply.text == expected
+          else { return XCTFail("Incomplete replay") }
+        }
+        XCTAssertEqual(chat.turns.count, 20)
+        XCTAssertFalse(chat.send("overflow", session: policy))
+      }
+      let replay = now() - start
+      chat.clear()
+      XCTAssertTrue(chat.send("pause", session: policy))
+      let task = chat.operation
+      for _ in 0..<200 where chat.turns.last?.answer.text != "Partial" {
+        try await Task.sleep(for: .milliseconds(5))
+      }
+      XCTAssertEqual(chat.turns.last?.answer.text, "Partial")
+      let stopStart = now()
+      chat.stop()
+      await task?.value
+      let stop = now() - stopStart
+      XCTAssertEqual(chat.turns.last?.answer.state, .stopped)
+      let searchStart = now()
+      let results = shelf.matches(
+        search: "NEEDLE", kind: nil, favoritesOnly: false, oldestFirst: false)
+      let search = now() - searchStart
+      XCTAssertEqual(results.count, DraftShelf.capacity)
+      let jsonStart = now()
+      let formatted = try JSONTool.format(json)
+      let format = now() - jsonStart
+      XCTAssertEqual(formatted, json)
+      print("OMNI_PERF \(sample) \(replay) \(stop) \(search) \(format)")
+    }
+  }
+
   @MainActor func testChatLifecycle() async throws {
     let policy = TestPolicy()
     let transport = SyntheticTransport()

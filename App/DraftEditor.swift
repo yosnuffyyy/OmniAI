@@ -53,6 +53,7 @@ struct DraftEditor: View {
     .onChange(of: shelf.entries.count) { _, _ in
       if !shelf.entries.contains(where: { $0.id == savedID }) { savedID = nil }
     }
+    .animation(effects.selection, value: savedID)
     .sensoryFeedback(.success, trigger: savedID) { _, id in id != nil && effects.haptics }
     .toolbar {
       ToolbarItemGroup(placement: .keyboard) {
@@ -67,8 +68,11 @@ struct DraftEditor: View {
       if kind == .chat {
         OrbitMark(size: 82)
         Text(kind.prompt).font(.title2.bold()).foregroundStyle(Ink.title)
-        Text("No model connected. You can still draft a question.").font(.subheadline)
-          .foregroundStyle(Ink.detail).frame(maxWidth: 288)
+        Label("Draft mode · No model connected", systemImage: "square.and.pencil").font(
+          .subheadline
+        )
+        .foregroundStyle(Ink.accent).padding(.horizontal, 12).padding(.vertical, 7)
+        .background(Ink.selection, in: Capsule())
       } else {
         if kind == .image || kind == .video {
           StudioArtwork(kind: kind).frame(height: 120).clipShape(
@@ -166,6 +170,7 @@ struct DraftEditor: View {
     }
     if savedID != nil {
       Label("Added to Library", systemImage: "checkmark.circle.fill")
+        .transition(.opacity)
         .font(.callout.bold()).foregroundStyle(Ink.success)
     }
     Text(

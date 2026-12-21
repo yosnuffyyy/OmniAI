@@ -6,6 +6,7 @@ struct ConversationView: View {
   @State private var confirm = false
   @State private var reset = false
   @State private var saved = false
+  private var effects = Feedback()
   @FocusState private var focused: Bool
   private var chat: LiveChat { session.chat }
 
@@ -51,15 +52,7 @@ struct ConversationView: View {
                 maxWidth: .infinity)
             }
             ForEach(chat.turns) { turn in
-              VStack(alignment: .leading, spacing: 12) {
-                Text(verbatim: turn.question).textSelection(.enabled).padding(14)
-                  .background(Ink.selection, in: RoundedRectangle(cornerRadius: 18))
-                  .frame(maxWidth: .infinity, alignment: .trailing)
-                Label(turn.label, systemImage: "sparkle").font(.subheadline.bold()).foregroundStyle(
-                  Ink.accent)
-                Text(verbatim: turn.answer.text).textSelection(.enabled).fixedSize(
-                  horizontal: false, vertical: true)
-              }.id(turn.id)
+              ConversationRow(turn: turn)
             }
             if let notice = chat.notice { Text(notice).font(.callout).foregroundStyle(Ink.detail) }
             if saved {
@@ -76,8 +69,11 @@ struct ConversationView: View {
           .onChange(of: chat.turns.count) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
           .overlay(alignment: .bottomTrailing) {
             if !chat.turns.isEmpty {
-              Button("Latest", systemImage: "arrow.down") { proxy.scrollTo("end", anchor: .bottom) }
-                .labelStyle(.iconOnly).buttonStyle(.bordered).padding(8)
+              Button("Latest", systemImage: "arrow.down") {
+                withAnimation(effects.step) { proxy.scrollTo("end", anchor: .bottom) }
+              }
+              .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
+              .frame(minWidth: 44, minHeight: 44).padding(8)
             }
           }
       }
@@ -92,7 +88,10 @@ struct ConversationView: View {
           Button("Send", systemImage: "arrow.up.circle.fill") {
             focused = false
             if chat.local != nil {
-              if chat.sendLocal(input, session: session) { input = "" }
+              if chat.sendLocal(input, session: session) {
+                input = ""
+                saved = false
+              }
             } else {
               confirm = true
             }
@@ -132,6 +131,7 @@ struct ConversationView: View {
   private func save() {
     var next = session.vault.shelf
     let thread = chat.threadID
+    let last = chat.turns.last?.id
     let existing = next.entries.first(where: { $0.id == chat.savedID })?.id
     guard let snapshot = chat.snapshot, let id = next.saveChat(snapshot, replacing: existing) else {
       chat.notice = "Check Library capacity and the 32 KB transcript limit."
@@ -141,7 +141,34 @@ struct ConversationView: View {
       { $0 = next },
       completed: {
         chat.recorded(id, thread: thread)
-        saved = true
+        saved = chat.threadID == thread && chat.turns.last?.id == last
       })
+  }
+}
+
+private struct ConversationRow: View {
+  let turn: LiveChat.Turn
+  private var effects = Feedback()
+
+  private var symbol: String {
+    switch turn.answer.state {
+    case .streaming: "ellipsis.bubble"
+    case .completed: "sparkles"
+    case .stopped: "stop.circle"
+    case .failed, .limitReached: "exclamationmark.circle"
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(verbatim: turn.question).textSelection(.enabled).padding(14)
+        .background(Ink.selection, in: RoundedRectangle(cornerRadius: 18))
+        .frame(maxWidth: .infinity, alignment: .trailing)
+      Label(turn.label, systemImage: symbol).font(.subheadline.bold())
+        .foregroundStyle(Ink.accent).contentTransition(.opacity)
+        .animation(effects.selection, value: turn.answer.state)
+      Text(verbatim: turn.answer.text).textSelection(.enabled)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 }
