@@ -44,7 +44,19 @@ jobs:
           persist-credentials: false
       - name: Compile on-device voice with iOS 26 SDK
         run: xcodebuild -project OmniAI.xcodeproj -scheme OmniAI -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+  linux-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      report: ${{ steps.boot.outputs.report }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - id: boot
+        run: bash scripts/check-c.sh
   verify:
+    needs: linux-guest
     runs-on: macos-15
     timeout-minutes: 20
     strategy:
@@ -52,6 +64,7 @@ jobs:
       matrix:
         phone: [compact, max]
     env:
+      LINUX_REPORT: ${{ needs.linux-guest.outputs.report }}
       PHONE: ${{ matrix.phone }}
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:

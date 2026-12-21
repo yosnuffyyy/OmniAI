@@ -74,3 +74,7 @@ Import a small folder from On My iPhone. Search names and file contents, edit or
 ### Phase 6 · Experimental OmniCode B
 
 In the experimental simulator build, open OmniCode → Try sample project → Terminal and grant read access. Try `find . | grep swift`, `cat README.md | wc -w` or `ls | wc -l`. The terminal operates on the current working copy. Run `python -c 'print(sum(range(6)))'` or review a project script with `python demo.py`. Packages offers three offline modules for PocketPy, a Python subset. Use `pkg list` or `pkg install omnistats`, then save the project in the encrypted Library to retain selections. History is temporary. Normal builds retain native A without the guest. See [runtime comparison and build instructions](docs/RUNTIME_B.md).
+
+### Phase 7 · Linux Lab
+
+The experimental simulator build in GitHub Actions adds **OmniCode → Linux Lab**. Compare first boot and recovery from the same workflow run. The guest runs on a disposable Linux runner. The simulator displays measurements only. Normal builds contain neither the guest nor the report. See [experiment and limitations](docs/RUNTIME_C.md).

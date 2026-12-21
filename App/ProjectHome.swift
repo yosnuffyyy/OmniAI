@@ -15,6 +15,9 @@ struct ProjectHome: View {
   @State private var focus: Selection?
   @State private var note = ""
   @State private var loading: Task<Void, Never>?
+  #if OMNI_C_REPORT
+    @State private var showingLab = false
+  #endif
   @State private var appeared = false
   private struct Selection: Identifiable { let id: String }
   var effects = Feedback()
@@ -107,6 +110,12 @@ struct ProjectHome: View {
       }.frame(maxWidth: 620).padding(Ink.edge).frame(maxWidth: .infinity)
     }.background(Ink.canvas).navigationTitle("OmniCode").navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        #if OMNI_C_REPORT
+          ToolbarItem(placement: .topBarLeading) {
+            Button("Linux Lab", systemImage: "cpu") { showingLab = true }
+              .accessibilityIdentifier("linuxLab")
+          }
+        #endif
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink("JSON") {
             DraftEditor(kind: .json, text: $json).navigationTitle("JSON")
@@ -114,6 +123,9 @@ struct ProjectHome: View {
           }.accessibilityIdentifier("jsonTool")
         }
       }
+      #if OMNI_C_REPORT
+        .sheet(isPresented: $showingLab) { LinuxLab() }
+      #endif
       .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
         if case .success(let url) = result { load(url) } else { note = "Folder unavailable." }
       }

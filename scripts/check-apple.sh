@@ -9,7 +9,7 @@ if [[ "${PHONE:-}" == compact && "${GITHUB_EVENT_NAME:-}" == push ]]; then
 fi
 swift test 2>&1 | tee "$logs/core"
 grep -Eq 'Test run with (2[5-9]|[3-9][0-9]|[1-9][0-9]{2,}) tests.*passed' "$logs/core"
-for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures modelDiscoveryAndManualEntry savedChatIdentity studioBoundaries jobRecovery offlineEffects voiceFrames mediaRequests offlineVoiceGate editBoundaries effectRequestPolicy projectScope nativeReview nativeTools projectArchive atomicReview syntaxRanges gitInteroperability terminalScope terminalCommands terminalPython offlinePackages terminalNavigationAndFilters; do
+for name in encryptedLibraryLifecycle migrateEncryptedLibrary scopedAttachmentStorage uncertainEraseClearsVisibleLibrary lockingRejectsLateAuthentication failedSavePreservesCommittedDraft streamUnicodeAndTermination chatCredentialAndModelBoundaries chatHTTPFailures modelDiscoveryAndManualEntry savedChatIdentity studioBoundaries jobRecovery offlineEffects voiceFrames mediaRequests offlineVoiceGate editBoundaries effectRequestPolicy projectScope nativeReview nativeTools projectArchive atomicReview syntaxRanges gitInteroperability terminalScope terminalCommands terminalPython offlinePackages terminalNavigationAndFilters linuxReportLimits; do
   grep -Fq "$name() passed" "$logs/core"
 done
 if [[ "${OMNIAI_PUBLIC_CATALOG:-}" == 1 ]]; then
@@ -19,12 +19,18 @@ args=(-project OmniAI.xcodeproj -scheme OmniAI)
 xcodebuild "${args[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 if [[ -z "${PHONE:-}" ]]; then exit 0; fi
 bash scripts/build-b.sh
-args+=("ARCHS=arm64" "ONLY_ACTIVE_ARCH=YES" "SWIFT_INCLUDE_PATHS=$PWD/RuntimeB" "OTHER_SWIFT_FLAGS=\$(inherited) -DOMNI_B" "OTHER_LDFLAGS=\$(inherited) $PWD/.build/omni-b/libOmniWASI.a")
+report_flag=
+if [[ -n "${LINUX_REPORT:-}" ]]; then
+  [[ "$LINUX_REPORT" =~ ^[0-9]+(,[0-9]+){4}$ && ! -e App/LinuxRun.json ]] || exit 1
+  report_flag=-DOMNI_C_REPORT
+fi
+args+=("ARCHS=arm64" "ONLY_ACTIVE_ARCH=YES" "SWIFT_INCLUDE_PATHS=$PWD/RuntimeB" "OTHER_SWIFT_FLAGS=\$(inherited) -DOMNI_B $report_flag" "OTHER_LDFLAGS=\$(inherited) $PWD/.build/omni-b/libOmniWASI.a")
 runtime=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys;print(next(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["identifier"].endswith("iOS-18-5")))')
 model="iPhone 16 Pro Max"
 if [[ "$PHONE" == compact ]]; then model="iPhone SE (3rd generation)"; fi
 device=$(xcrun simctl create "OmniAI-$PHONE" "$model" "$runtime")
-trap 'xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device"' EXIT
+trap 'if [[ -n "$report_flag" ]]; then rm -f App/LinuxRun.json; fi; xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device"' EXIT
+if [[ -n "$report_flag" ]]; then printf '[%s]\n' "$LINUX_REPORT" > App/LinuxRun.json; fi
 echo "Testing $model on $runtime"
 xcodebuild "${args[@]}" -destination "platform=iOS Simulator,id=$device,arch=arm64" build-for-testing
 xcrun simctl bootstatus "$device" -b

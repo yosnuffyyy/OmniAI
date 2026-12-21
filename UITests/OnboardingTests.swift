@@ -115,6 +115,14 @@ final class OnboardingTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["projectNotice"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.staticTexts["projectNotice"].label, "Last change undone")
     capture("Project files", app)
+    #if OMNI_C_REPORT
+      tap(app.buttons["linuxLab"])
+      XCTAssertTrue(app.staticTexts["bootDuration"].waitForExistence(timeout: 10))
+      tap(app.segmentedControls.buttons["Recovery"])
+      XCTAssertTrue(app.staticTexts["Saved test file recovered"].waitForExistence(timeout: 10))
+      capture("Linux Lab", app)
+      tap(app.buttons["labDone"])
+    #endif
     #if OMNI_B
       tap(app.buttons["terminalOpen"])
       tap(app.buttons["terminalAllow"])
