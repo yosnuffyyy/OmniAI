@@ -164,7 +164,10 @@ int oc_step(OCGuest *g, const uint8_t *in, int count, uint8_t *out, int capacity
             n = available < count ? available : count;
             if (virtio_console_write_data(c,in,n) != n) oc_leave(2);
         }
-        if (!n && virt_machine_get_sleep_duration(m,1)) usleep(1000);
+        // The timer API rounds sub-millisecond waits to zero. Yield on quiet
+        // slices too, so a sleeping CPU cannot exhaust its slices before IRQ.
+        int delay = virt_machine_get_sleep_duration(m,1);
+        if (!n) usleep(delay ? 1000 : 250);
         virt_machine_interp(m,250000);
         result = n + 1;
         break;

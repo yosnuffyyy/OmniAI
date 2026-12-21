@@ -62,7 +62,7 @@ for unit in riscv_cpu32 riscv_cpu64 riscv_machine cutils pci fs iomem simplefb s
   objects+=("$out/$unit.o")
 done
 if [[ "$sdk" == linux ]]; then
-  clang RuntimeC/probe.c "${objects[@]}" -lm -o "$out/probe"
+  clang -Wl,-z,noexecstack RuntimeC/probe.c "${objects[@]}" -lm -o "$out/probe"
   sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
     env -i PATH=/usr/bin:/bin timeout 35 "$out/probe"
 else

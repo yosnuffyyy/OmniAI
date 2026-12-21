@@ -7,10 +7,14 @@ static uint8_t disk[4194304], output[65536];
 static char transcript[65537];
 
 static void exchange(OCGuest *vm, const char *line, const char *expected) {
-    int length = 0;
+    static int stage;
+    ++stage;
+    int length = 0, last = 0, slices = 0;
     for (int i = 0; i < 6000; i++) {
         int n = 0;
         int r = oc_step(vm, (const uint8_t *)line, strlen(line),output,sizeof output,&n);
+        last = r;
+        slices++;
         if (r < 0 || n > 65536-length) break;
         memcpy(transcript+length,output,n);
         length += n;
@@ -22,7 +26,7 @@ static void exchange(OCGuest *vm, const char *line, const char *expected) {
         line += r-1;
         if (expected && !*line && strstr(transcript,expected)) return;
     }
-    fprintf(stderr,"Exchange failed with %d bytes\n",length);
+    fprintf(stderr,"Stage %d stopped at slice %d with status %d and %d bytes\n",stage,slices,last,length);
     exit(1);
 }
 
