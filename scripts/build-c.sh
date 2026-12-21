@@ -56,12 +56,12 @@ flags=(-I"$out/compat" -O2 -fno-strict-aliasing -fwrapv -DCONFIG_RISCV_MAX_XLEN=
 objects=("$out/images.o" "$out/bridge.o")
 for unit in riscv_cpu32 riscv_cpu64 riscv_machine cutils pci fs iomem simplefb softfp virtio; do
   source=$unit
-  extra=()
+  unit_flags=(-include "$PWD/RuntimeC/limits_guest.h")
   case "$unit" in
-    riscv_cpu*) source=riscv_cpu; extra=("-DMAX_XLEN=${unit#riscv_cpu}");;
+    riscv_cpu*) source=riscv_cpu; unit_flags+=("-DMAX_XLEN=${unit#riscv_cpu}");;
   esac
   sed '/^#include <assert.h>/d' "$src/$source.c" > "$out/$unit.c"
-  "${cc[@]}" "${flags[@]}" "${extra[@]}" -include "$PWD/RuntimeC/limits_guest.h" -c "$out/$unit.c" -o "$out/$unit.o"
+  "${cc[@]}" "${flags[@]}" "${unit_flags[@]}" -c "$out/$unit.c" -o "$out/$unit.o"
   objects+=("$out/$unit.o")
 done
 if [[ "$sdk" == linux ]]; then
