@@ -265,7 +265,15 @@ struct OfflineVoicePanel: View {
       let prompt = words
       task = Task {
         do {
-          let result = try await model.respond(to: prompt)
+          guard prompt.utf8.count <= 2048 else {
+            stop("Please use a shorter voice prompt.")
+            return
+          }
+          let lease = try owner.localWork.begin(
+            .apple, .voice, ready: owner.canUseLocal && eligible(owner))
+          defer { owner.localWork.end(lease) }
+          let result = try await model.respond(
+            to: prompt, options: GenerationOptions(maximumResponseTokens: 256))
           guard token == turn, !Task.isCancelled else { return }
           guard eligible(owner) else {
             stop()

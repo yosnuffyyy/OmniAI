@@ -1,0 +1,47 @@
+import Foundation
+import Testing
+
+@testable import OmniCore
+
+@Test @MainActor func localAdmission() throws {
+  let gate = LocalWork()
+  #expect(throws: LocalIssue.self) { try gate.begin(.story, .voice, ready: true) }
+  #expect(throws: LocalIssue.self) { try gate.begin(.story, .code, ready: true) }
+  #expect(throws: LocalIssue.self) { try gate.begin(.apple, .chat, ready: false) }
+  let token = try gate.begin(.story, .chat, ready: true)
+  #expect(throws: LocalIssue.self) { try gate.begin(.apple, .voice, ready: true) }
+  gate.end(token)
+  let next = try gate.begin(.apple, .code, ready: true)
+  gate.end(token)
+  #expect(gate.busy)
+  gate.end(next)
+  #expect(!gate.busy)
+}
+
+@Test func localFormatLimits() throws {
+  #expect(throws: LocalIssue.self) { try StoryModel(weights: Data(), tokenizer: Data()) }
+  #expect(throws: LocalIssue.self) {
+    try StoryModel(
+      weights: Data(repeating: 0, count: StoryModel.weightSize),
+      tokenizer: Data(repeating: 0, count: StoryModel.tokenizerSize))
+  }
+  #expect(!LocalModel.story.accepts(String(repeating: "a", count: 97)))
+  #expect(!LocalModel.story.accepts("🌎"))
+  #expect(LocalModel.story.accepts("Once upon"))
+  #expect(!LocalModel.apple.accepts(String(repeating: "a", count: 2049)))
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["OMNI_STORY_FIXTURE"] != nil))
+func offlineStoryInference() async throws {
+  let folder = URL(
+    fileURLWithPath: try #require(ProcessInfo.processInfo.environment["OMNI_STORY_FIXTURE"]))
+  let model = try StoryModel(
+    weights: Data(contentsOf: folder.appendingPathComponent("stories260K.bin")),
+    tokenizer: Data(contentsOf: folder.appendingPathComponent("tok512.bin")))
+  let reference = try await model.generate("", limit: 24) { _ in }
+  #expect(reference.hasPrefix("Once upon a time, there was a little girl named Lily."))
+  let continuation = try await model.generate("Once upon", limit: 12) { _ in }
+  #expect(continuation.hasPrefix(" a time, there was"))
+  let task = Task { try await model.generate("Once", limit: 64) { _ in throw CancellationError() } }
+  await #expect(throws: CancellationError.self) { try await task.value }
+}

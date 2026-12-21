@@ -17,7 +17,7 @@ struct WorkspaceView: View {
     TabView(selection: $selected) {
       NavigationStack {
         Group {
-          if session.chat.provider != nil {
+          if session.chat.provider != nil || session.chat.local != nil {
             ConversationView(session: session).id(session.chat.threadID)
           } else {
             DraftEditor(kind: .chat, text: draft(.chat))

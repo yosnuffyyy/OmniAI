@@ -304,3 +304,54 @@ final class ProjectReaderTests: XCTestCase {
     }
   }
 #endif
+
+#if OMNI_MODEL_FIXTURE
+  @MainActor final class LocalChatTests: XCTestCase {
+    func testOfflineModelLifecycle() async throws {
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+        UUID().uuidString, isDirectory: true)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      let store = StoryStore(directory: directory)
+      let session = Session(storyStore: store)
+      session.enter()
+      session.active = true
+      XCTAssertFalse(session.canUseCloud)
+      let bundle = Bundle(for: LocalChatTests.self)
+      let weights = try XCTUnwrap(bundle.url(forResource: "stories260K", withExtension: "bin"))
+      let tokenizer = try XCTUnwrap(bundle.url(forResource: "tok512", withExtension: "bin"))
+      try await store.importFiles([tokenizer, weights])
+      var bad = try Data(contentsOf: weights)
+      bad[99] ^= 1
+      do {
+        try await store.install(bad + Data(contentsOf: tokenizer))
+        XCTFail("Modified weights must be rejected")
+      } catch LocalIssue.invalid {}
+      try await session.chat.selectLocal(.story, session: session)
+      XCTAssertNil(session.chat.provider)
+      XCTAssertFalse(session.chat.sendLocal("🌎", session: session))
+      XCTAssertTrue(session.chat.sendLocal("Once upon", session: session))
+      await session.chat.operation?.value
+      let reply = try XCTUnwrap(session.chat.turns.last)
+      XCTAssertEqual(reply.answer.state, .completed)
+      XCTAssertTrue(reply.answer.text.hasPrefix(" a time, there was"))
+      XCTAssertTrue(session.chat.sendLocal("Once", session: session))
+      let late = session.chat.operation
+      session.suspend()
+      await late?.value
+      XCTAssertTrue(session.chat.turns.isEmpty)
+      XCTAssertNil(session.chat.local)
+      XCTAssertFalse(session.localWork.busy)
+      try await store.remove()
+      let after = await store.state()
+      XCTAssertEqual(after, .missing)
+      do {
+        try await store.download(allowed: { false }, progress: { _ in XCTFail("Denied download") })
+        XCTFail("Offline Only must block downloads")
+      } catch LocalIssue.unavailable {}
+      XCTAssertFalse(
+        StoryStore.permitted(try XCTUnwrap(URL(string: "https://huggingface.co.invalid/model"))))
+      XCTAssertFalse(
+        StoryStore.permitted(try XCTUnwrap(URL(string: "http://huggingface.co/model"))))
+    }
+  }
+#endif

@@ -28,6 +28,7 @@ final class LiveChat {
   @ObservationIgnored private var secret: String?
   private(set) var operation: Task<Void, Never>?
   private var generation = UUID()
+  private(set) var local: LocalModel?
   private(set) var provider: Provider?
   private(set) var model = ""
   private(set) var threadID = UUID()
@@ -98,6 +99,7 @@ final class LiveChat {
   func disconnect() {
     clear()
     secret = nil
+    local = nil
     provider = nil
     model = ""
   }
@@ -186,12 +188,82 @@ final class LiveChat {
         turns = []
         threadID = UUID()
         savedID = nil
+        local = nil
         provider = target
         model = name
         secret = key
         notice = "Verified \(name) on \(target.rawValue)."
       } catch { if id == generation { notice = (error as? ChatIssue ?? .transport).rawValue } }
     }
+  }
+
+  func selectLocal(_ target: LocalModel, session: Session) async throws {
+    guard !busy, session.canUseLocal else { throw LocalIssue.unavailable }
+    let start = generation
+    if target == .story {
+      guard await session.storyStore.state() == .ready else { throw LocalIssue.invalid }
+    } else if !LocalModel.appleReady {
+      throw LocalIssue.unavailable
+    }
+    try Task.checkCancellation()
+    guard !busy, start == generation, session.canUseLocal else { throw LocalIssue.unavailable }
+    disconnect()
+    local = target
+    model = target.rawValue
+  }
+
+  func sendLocal(_ question: String, session: Session) -> Bool {
+    guard let local, !busy, session.canUseLocal, provider == nil else { return false }
+    guard local.accepts(question), turns.count < 20 else {
+      notice = turns.count >= 20 ? "Start a new chat after 20 turns." : local.hint
+      return false
+    }
+    let lease: UUID
+    do {
+      lease = try session.localWork.begin(
+        local, .chat, ready: local == .story || LocalModel.appleReady)
+    } catch {
+      notice = (error as? LocalIssue ?? .unavailable).rawValue
+      return false
+    }
+    notice = nil
+    let id = UUID()
+    generation = id
+    let turn = Turn(question: question)
+    turns.append(turn)
+    let token = turn.answer.token
+    operation = Task {
+      defer {
+        session.localWork.end(lease)
+        if id == generation { operation = nil }
+      }
+      do {
+        try await local.stream(question, store: session.storyStore) { [weak self] text in
+          try await self?.acceptLocal(text, token: token, id: id, session: session)
+        }
+        try Task.checkCancellation()
+        guard generation == id, session.canUseLocal, let i = turns.indices.last else {
+          throw LocalIssue.unavailable
+        }
+        turns[i].answer.receive(.finish, for: token)
+      } catch {
+        guard generation == id, let i = turns.indices.last else { return }
+        turns[i].answer.receive(.failure, for: token)
+        notice = (error as? LocalIssue ?? .failed).rawValue
+      }
+    }
+    return true
+  }
+
+  private func acceptLocal(_ chunk: String, token: ReplyBuffer.Token, id: UUID, session: Session)
+    throws
+  {
+    try Task.checkCancellation()
+    guard id == generation, session.canUseLocal, let i = turns.indices.last else {
+      throw CancellationError()
+    }
+    turns[i].answer.receive(.text(chunk), for: token)
+    if turns[i].answer.state == .limitReached { throw LocalIssue.input }
   }
 
   func send(_ question: String, session: any ChatPolicy) -> Bool {

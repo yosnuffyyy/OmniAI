@@ -78,3 +78,9 @@ In the experimental simulator build, open OmniCode → Try sample project → Te
 ### Phase 7 · Linux Lab
 
 In the experimental iOS build, open **OmniCode → Linux console** and boot a temporary session or choose one of two encrypted Library disks. Try `uname -sm`, `write note hello`, then `cat note`. Use Save & shut down before leaving, then resume the disk to recover your file. A fresh boot restores files only. The simulator also includes a separate CI reference report. Normal Release builds omit the interpreter and images. See [build and safety limits](docs/RUNTIME_C.md).
+
+### Phase 8 · Local models
+
+Open **Chat → Models → Local** or **Settings → Models and providers**. Apple Intelligence supports independent chat prompts on eligible iOS 26 devices. TinyStories 260K continues short English story openings on the CPU. Select **Download 1.06 MB** with Offline Only off, or import both [stories260K.bin](https://huggingface.co/karpathy/tinyllamas/resolve/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K/stories260K.bin) and [tok512.bin](https://huggingface.co/karpathy/tinyllamas/resolve/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K/tok512.bin) from On My iPhone. Enable Offline Only, select **Use in Chat**, then try “Once upon”. No API key required.
+
+Local turns are temporary. Switching models starts a new chat. OmniCode AI edits and offline voice use the Apple model independently, subject to device eligibility. [Installation, limits and verification](docs/LOCAL_AI.md).

@@ -42,6 +42,10 @@ final class Session: ChatPolicy {
   private let preference = PrivacyPreference()
   private let gate = RequestGate()
   let chat = LiveChat()
+  let storyStore: StoryStore
+  init(storyStore: StoryStore = StoryStore()) { self.storyStore = storyStore }
+  let localWork = LocalWork()
+  var canUseLocal: Bool { active && stage == .workspace && !vault.locked && !saving && !saveFailed }
   private(set) var projectEpoch = UUID()
   var active = false
   var canUseCloud: Bool {

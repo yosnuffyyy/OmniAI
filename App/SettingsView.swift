@@ -93,7 +93,9 @@ struct PrivacyCenter: View {
             detail: "Saved and verified in this iPhone’s Keychain.")
         }
         Label("No account or analytics", systemImage: "person.crop.circle")
-        Label(session.chat.provider?.rawValue ?? "No active provider", systemImage: "network")
+        Label(
+          session.chat.local?.rawValue ?? session.chat.provider?.rawValue ?? "No active provider",
+          systemImage: session.chat.local == nil ? "network" : "iphone")
         Text(
           "Manage saved keys in Models → Cloud. Offline Only stops cloud requests and clears active chat. Remote jobs may continue. Saved keys remain until removed."
         )
@@ -112,6 +114,7 @@ struct PrivacyCenter: View {
 struct ModelGuide: View {
   var session: Session? = nil
   @Environment(\.dismiss) private var dismiss
+  @State private var modelTask: Task<Void, Never>?
   @State private var local = true
   @State private var search = ""
   private var providers: [String] { Provider.allCases.map(\.rawValue) }
@@ -124,18 +127,7 @@ struct ModelGuide: View {
         }.pickerStyle(.segmented)
           .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
         if local {
-          Section("On this iPhone") {
-            VStack(alignment: .leading, spacing: 12) {
-              Glyph(symbol: "iphone")
-              Text("No models installed").font(.title3.bold())
-              Text(
-                "Local models run on your iPhone without an API key. Installation isn’t available yet."
-              ).foregroundStyle(Ink.detail)
-              Divider()
-              Label("Drafts and JSON tools work now", systemImage: "checkmark.circle.fill")
-                .font(.subheadline).foregroundStyle(Ink.success)
-            }.padding(.vertical, 10)
-          }.listRowBackground(Ink.surface)
+          LocalCatalog(session: session, work: $modelTask) { dismiss() }
         } else {
           Section {
             Text(
@@ -162,6 +154,8 @@ struct ModelGuide: View {
         }
       }
       .workspaceCanvas()
+      .onDisappear { modelTask?.cancel() }
+      .onChange(of: local) { _, isLocal in if !isLocal { modelTask?.cancel() } }
       .navigationTitle("Models").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
