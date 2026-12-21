@@ -48,7 +48,10 @@ ${prefix}oc_image:
 .incbin "$images/root-riscv64.bin"
 EOF
 "${cc[@]}" -c "$out/images.s" -o "$out/images.o"
-flags=(-O2 -fno-strict-aliasing -fwrapv -DCONFIG_RISCV_MAX_XLEN=64 -I"$src")
+# TinyEMU uses one GNU byteswap helper. Use Clang on both test and device builds.
+mkdir -p "$out/compat"
+printf '%s\n' '#pragma once' '#define bswap_32(x) __builtin_bswap32(x)' > "$out/compat/byteswap.h"
+flags=(-I"$out/compat" -O2 -fno-strict-aliasing -fwrapv -DCONFIG_RISCV_MAX_XLEN=64 -I"$src")
 "${cc[@]}" "${flags[@]}" -c RuntimeC/bridge.c -o "$out/bridge.o"
 objects=("$out/images.o" "$out/bridge.o")
 for unit in riscv_cpu32 riscv_cpu64 riscv_machine cutils pci fs iomem simplefb softfp virtio; do
